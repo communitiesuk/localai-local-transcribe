@@ -2,7 +2,18 @@ from __future__ import annotations
 
 import pytest
 
-from evals.transcription.src.core.metrics import compute_wer_metrics
+from evals.transcription.src.core.metrics import compute_wer_metrics, normalise_text
+
+
+@pytest.mark.parametrize(
+    ("input_text", "expected"),
+    [
+        ("", ""),
+        ("  Hello,   WORLD!!  ", "hello world"),
+    ],
+)
+def test_normalise_text_edge_cases(input_text, expected):
+    assert normalise_text(input_text) == expected
 
 
 @pytest.mark.parametrize(
@@ -14,7 +25,7 @@ from evals.transcription.src.core.metrics import compute_wer_metrics
     ],
 )
 def test_compute_wer_metrics_empty_reference_raises_error(reference, hypothesis):
-    with pytest.raises(ValueError, match=r".*"):
+    with pytest.raises(ValueError, match=".*"):
         compute_wer_metrics(reference, hypothesis)
 
 
