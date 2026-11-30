@@ -1,6 +1,6 @@
-# Holds the image for the silver transcript task. Tags cannot be overwritten, and images
-# are encrypted and scanned on push, the same as the product repositories. Nothing pushes
-# to it yet. AIILG-1310 builds and pushes the image.
+# Holds the container image for the silver transcript task. Tags cannot be overwritten, and
+# images are encrypted and scanned on push, the same as the product repositories. Nothing
+# pushes to it yet. The silver image ticket builds and pushes the image.
 resource "aws_ecr_repository" "silver" {
   name                 = "${var.environment_name}-evals-silver"
   image_tag_mutability = "IMMUTABLE"
@@ -12,6 +12,26 @@ resource "aws_ecr_repository" "silver" {
   image_scanning_configuration {
     scan_on_push = true
   }
+}
+
+# Tags cannot be overwritten, so each build adds an image. This keeps the last 10, the same
+# number the product repositories keep.
+resource "aws_ecr_lifecycle_policy" "silver" {
+  repository = aws_ecr_repository.silver.name
+  policy = jsonencode({
+    rules = [{
+      rulePriority = 1
+      description  = "keep the last 10 images"
+      action = {
+        type = "expire"
+      }
+      selection = {
+        tagStatus   = "any"
+        countType   = "imageCountMoreThan"
+        countNumber = 10
+      }
+    }]
+  })
 }
 
 # Kept for the same 365 days as the product task logs, and encrypted with its own key.

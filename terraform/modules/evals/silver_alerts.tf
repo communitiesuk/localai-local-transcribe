@@ -27,8 +27,8 @@ data "aws_iam_policy_document" "silver_alerts" {
     }
   }
 
-  # EventBridge publishes the task failure alert. AWS does not support a source condition
-  # for EventBridge publishing to an encrypted topic, so this statement names only the topic.
+  # EventBridge publishes the task failure alert. A source condition is not supported in the
+  # key policy for this path, so the limit sits here and names this rule only.
   statement {
     sid       = "AllowEventBridgePublish"
     effect    = "Allow"
@@ -38,6 +38,12 @@ data "aws_iam_policy_document" "silver_alerts" {
     principals {
       type        = "Service"
       identifiers = ["events.amazonaws.com"]
+    }
+
+    condition {
+      test     = "ArnEquals"
+      variable = "aws:SourceArn"
+      values   = [aws_cloudwatch_event_rule.silver_task_failed.arn]
     }
   }
 }

@@ -45,7 +45,7 @@ data "aws_iam_policy_document" "evals_kms" {
   # EventBridge is a service, and an IAM policy cannot grant a service use of a key. It needs
   # this to publish the silver task failure alert to the encrypted topic. AWS documents this
   # statement without conditions, and does not support source conditions for EventBridge
-  # publishing to an encrypted topic. The topic policy limits EventBridge to the one topic.
+  # publishing to an encrypted topic. The topic policy limits publishing to this failure rule.
   statement {
     principals {
       type        = "Service"
