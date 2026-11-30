@@ -2,14 +2,8 @@
 # a draft is ready, and engineers need the alert that the task failed. The recipients are
 # not always the same people, so this is a separate topic from the scan alerts.
 # The messages name a recording, so the topic is encrypted with the evals key.
-# The name is a local so the key policy can name the topic without depending on it. The topic
-# depends on the key, so naming the topic resource there would create a cycle.
-locals {
-  silver_alerts_topic_name = "${var.environment_name}-evals-silver-alerts"
-}
-
 resource "aws_sns_topic" "silver_alerts" {
-  name              = local.silver_alerts_topic_name
+  name              = "${var.environment_name}-evals-silver-alerts"
   kms_master_key_id = aws_kms_key.evals.arn
 }
 
@@ -34,7 +28,7 @@ data "aws_iam_policy_document" "silver_alerts" {
   }
 
   # EventBridge publishes the task failure alert. AWS does not support a source condition
-  # for EventBridge publishing to an encrypted topic, so the key policy limits it to this topic.
+  # for EventBridge publishing to an encrypted topic, so this statement names only the topic.
   statement {
     sid       = "AllowEventBridgePublish"
     effect    = "Allow"

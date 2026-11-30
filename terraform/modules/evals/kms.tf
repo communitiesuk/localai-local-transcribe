@@ -43,8 +43,9 @@ data "aws_iam_policy_document" "evals_kms" {
   }
 
   # EventBridge is a service, and an IAM policy cannot grant a service use of a key. It needs
-  # this to publish the silver task failure alert to the encrypted topic. The condition limits
-  # it to that topic. The topic is named by its ARN here because the topic depends on this key.
+  # this to publish the silver task failure alert to the encrypted topic. AWS documents this
+  # statement without conditions, and does not support source conditions for EventBridge
+  # publishing to an encrypted topic. The topic policy limits EventBridge to the one topic.
   statement {
     principals {
       type        = "Service"
@@ -53,11 +54,5 @@ data "aws_iam_policy_document" "evals_kms" {
 
     actions   = ["kms:Decrypt", "kms:GenerateDataKey*"]
     resources = [aws_kms_key.evals.arn]
-
-    condition {
-      test     = "StringEquals"
-      variable = "kms:EncryptionContext:aws:sns:topicArn"
-      values   = ["arn:aws:sns:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:${local.silver_alerts_topic_name}"]
-    }
   }
 }
