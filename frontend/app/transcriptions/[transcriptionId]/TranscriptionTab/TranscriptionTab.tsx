@@ -229,6 +229,7 @@ export function TranscriptionTab({
   const playingRef = useRef<HTMLDivElement | null>(null)
   const editSnapshotRef = useRef<DialogueEntry[]>([])
   const focusDialogueEntryRef = useRef<HTMLDivElement | null>(null)
+  const transcriptLineRefs = useRef<(HTMLDivElement | null)[]>([])
   const [time, setTime] = useState(0)
 
   const [isLineEditMode, setIsLineEditMode] = useState(false)
@@ -256,6 +257,16 @@ export function TranscriptionTab({
   }
 
   const scrollToPlaying = () => scrollToElement(playingRef)
+
+  const returnFocusToLine = (index: number) => {
+    requestAnimationFrame(() => {
+      const line = transcriptLineRefs.current[index]
+      if (!line) return
+
+      line.tabIndex = -1
+      line.focus()
+    })
+  }
 
   useEffect(() => {
     if (dialogueEntryIndexToFocus === undefined) return
@@ -363,6 +374,7 @@ export function TranscriptionTab({
       //isn't provided to relay to the user. Issue raised with the UCD team.
     } finally {
       setIsSaving(false)
+      returnFocusToLine(selectedLineIndex)
     }
   }
 
@@ -379,6 +391,9 @@ export function TranscriptionTab({
     setLineEditInProgress(false)
     setError(null)
     clearBanner()
+    if (selectedLineIndex != null) {
+      returnFocusToLine(selectedLineIndex)
+    }
   }
 
   const handleTextInput = useCallback(() => {
@@ -554,6 +569,8 @@ export function TranscriptionTab({
                   })}
                   key={field.id}
                   ref={(el) => {
+                    transcriptLineRefs.current[index] = el
+
                     if (isPlaying) {
                       playingRef.current = el
                     }
