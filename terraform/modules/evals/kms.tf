@@ -29,9 +29,9 @@ resource "aws_kms_key_policy" "evals" {
 data "aws_iam_policy_document" "evals_kms" {
   # Gives the account root full control of the key. This is what lets IAM policies grant
   # other roles access to the key later: https://docs.aws.amazon.com/kms/latest/developerguide/key-policy-default.html#key-policy-default-allow-root-enable-iam
-  # No other principal is named here. The quarantine scan role and the promotion Lambda
-  # are granted use of the key by their own IAM policies. Access for the task and for
-  # people is added by the tickets that introduce them.
+  # Apart from the EventBridge statement below, no other principal is named here. The
+  # quarantine scan role, the promotion Lambda and the silver task are granted use of the key
+  # by their own IAM policies. Access for people is added by the tickets that introduce them.
   statement {
     principals {
       type        = "AWS"
@@ -40,5 +40,24 @@ data "aws_iam_policy_document" "evals_kms" {
 
     actions   = ["kms:*"]
     resources = [aws_kms_key.evals.arn]
+  }
+
+  # EventBridge is a service, and an IAM policy cannot grant a service use of a key. It needs
+  # this to publish the silver task failure alert to the encrypted topic. The condition limits
+  # it to that topic. The topic is named by its ARN here because the topic depends on this key.
+  statement {
+    principals {
+      type        = "Service"
+      identifiers = ["events.amazonaws.com"]
+    }
+
+    actions   = ["kms:Decrypt", "kms:GenerateDataKey*"]
+    resources = [aws_kms_key.evals.arn]
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:EncryptionContext:aws:sns:topicArn"
+      values   = ["arn:aws:sns:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:${local.silver_alerts_topic_name}"]
+    }
   }
 }
