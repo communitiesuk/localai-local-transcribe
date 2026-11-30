@@ -11,6 +11,7 @@ import {
   TranscriptionTab,
   isEntryPlaying,
   buildTranscriptionHtml,
+  getTranscriptDisplayName,
 } from '@/app/transcriptions/[transcriptionId]/TranscriptionTab/TranscriptionTab'
 import type { TranscriptionGetResponse } from '@/lib/client'
 import { DialogueEntry } from '@/lib/client'
@@ -159,6 +160,25 @@ describe('buildTranscriptionHtml', () => {
 
   it('handles undefined input', () => {
     expect(buildTranscriptionHtml(undefined)).toBe('')
+  })
+})
+
+describe('getTranscriptDisplayName', () => {
+  it('returns the title when known', () => {
+    expect(getTranscriptDisplayName('Test title', '2024-01-01T00:00:00Z')).toBe(
+      'Test title'
+    )
+  })
+
+  it('falls back to the formatted date when the title is unknown', () => {
+    expect(getTranscriptDisplayName(null, '2024-01-01T00:00:00Z')).toBe(
+      '01-01-2024'
+    )
+  })
+
+  it("falls back to 'Transcript' when both the title and date are unknown", () => {
+    expect(getTranscriptDisplayName(null, null)).toBe('Transcript')
+    expect(getTranscriptDisplayName(null, undefined)).toBe('Transcript')
   })
 })
 

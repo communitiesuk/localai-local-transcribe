@@ -56,6 +56,19 @@ export function buildTranscriptionHtml(
 const cloneEntries = (entries: DialogueEntry[]) =>
   entries.map((e) => ({ ...e }))
 
+export function getTranscriptDisplayName(
+  title: string | null,
+  date: string | null | undefined
+): string {
+  if (title) {
+    return title
+  }
+  if (date) {
+    return `${formatDate(date)}`
+  }
+  return 'Transcript'
+}
+
 export function TranscriptionTab({
   transcription,
   onLineEditError,
@@ -85,6 +98,11 @@ export function TranscriptionTab({
   const transcriptionString = useMemo(
     () => buildTranscriptionHtml(watchedEntries),
     [watchedEntries]
+  )
+
+  const transcriptDisplayName = getTranscriptDisplayName(
+    transcription.title,
+    transcription.date_of_recording ?? transcription.created_datetime
   )
 
   useEffect(() => {
@@ -455,7 +473,7 @@ export function TranscriptionTab({
                 setBanner({
                   variant: 'success',
                   title: 'Success',
-                  message: `'${transcription.title}' copied to clipboard`,
+                  message: `'${transcriptDisplayName}' copied to clipboard`,
                 })
               }}
               disabled={isLineEditMode}
@@ -472,7 +490,7 @@ export function TranscriptionTab({
                   setBanner({
                     variant: 'success',
                     title: 'Success',
-                    message: 'Transcript downloaded',
+                    message: `'${transcriptDisplayName}' downloaded`,
                   })
                 }}
                 disabled={isLineEditMode}
