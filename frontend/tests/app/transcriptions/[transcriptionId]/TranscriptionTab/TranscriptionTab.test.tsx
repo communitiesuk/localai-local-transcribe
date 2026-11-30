@@ -172,7 +172,7 @@ describe('getTranscriptDisplayName', () => {
 
   it('falls back to the formatted date when the title is unknown', () => {
     expect(getTranscriptDisplayName(null, '2024-01-01T00:00:00Z')).toBe(
-      '01-01-2024'
+      '01/01/2024'
     )
   })
 

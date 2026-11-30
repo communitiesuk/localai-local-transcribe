@@ -64,7 +64,7 @@ export function getTranscriptDisplayName(
     return title
   }
   if (date) {
-    return `${formatDate(date)}`
+    return new Date(date).toLocaleDateString('en-GB')
   }
   return 'Transcript'
 }
@@ -98,11 +98,6 @@ export function TranscriptionTab({
   const transcriptionString = useMemo(
     () => buildTranscriptionHtml(watchedEntries),
     [watchedEntries]
-  )
-
-  const transcriptDisplayName = getTranscriptDisplayName(
-    transcription.title,
-    transcription.date_of_recording ?? transcription.created_datetime
   )
 
   useEffect(() => {
@@ -302,6 +297,11 @@ export function TranscriptionTab({
       onFocusLost()
     }
   }, [dialogueEntryIndexToFocus, onDialogueEntryFocusLost])
+
+  const transcriptDisplayName = getTranscriptDisplayName(
+    transcription.title,
+    recordings?.[0]?.created_datetime
+  )
 
   const hasRecordings = !!recordings && !!recordings.length
 
