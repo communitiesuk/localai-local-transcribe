@@ -75,8 +75,8 @@ module "evals" {
   private_route_table_id = module.networking.private_route_table_id
   ecs_cluster_name       = module.ecs.ecs_cluster_name
   alarm_email_address    = var.alarm_email_address
-  # No silver image has been built yet. AIILG-1310 builds it. Until then a started task
-  # fails when ECS cannot pull this tag.
+  # No silver container image has been built yet. The silver image ticket builds it. Until then
+  # a started task fails when ECS cannot pull this tag.
   silver_image_tag = "not-built"
 }
 
