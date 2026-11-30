@@ -24,7 +24,7 @@ resource "aws_iam_policy" "app_config_read" {
   policy = data.aws_iam_policy_document.app_config_read.json
 }
 
-# POLP permissions for CI to deploy feature_flags.json via the deploy_feature_flags
+# POLP permissions for CI to deploy feature_flags_<env>.json files via the deploy_feature_flags
 # script. https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-security.html
 data "aws_iam_policy_document" "app_config_deploy" {
   statement {

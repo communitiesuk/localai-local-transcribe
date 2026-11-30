@@ -1,4 +1,4 @@
-"""Pydantic schema for `feature_flags.json`.
+"""Pydantic schema for a `feature_flags_<env>.json` file.
 
 This enforces the subset of AWS AppConfig's `AWS.AppConfig.FeatureFlags` format this repo
 relies on, plus internal consistency rules (e.g. `flags`/`values` key symmetry) that AWS's

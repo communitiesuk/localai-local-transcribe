@@ -2,9 +2,9 @@
 
 In deployed environments, reads via the appconfig-agent ECS sidecar, which polls AppConfig and
 serves the latest configuration locally - matching the AWS.AppConfig.FeatureFlags JSON shape
-(see terraform/modules/app_config/feature_flags.json).
+(see terraform/modules/app_config/feature_flags/).
 
-Locally, reads the feature_flags.json file straight off disk instead - no sidecar, AWS
+Locally, reads the feature_flags_local.json file straight off disk instead - no sidecar, AWS
 credentials, or APP_CONFIG_* settings are needed. This reflects the local working copy of the
 file rather than whatever is actually deployed.
 """
@@ -24,7 +24,9 @@ APPCONFIG_AGENT_PORT = 2772
 
 # backend/api/feature_flags/client.py -> backend/ -> repo root
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent
-DEFAULT_FEATURE_FLAGS_FILE = REPO_ROOT / "terraform" / "modules" / "app_config" / "feature_flags.json"
+DEFAULT_FEATURE_FLAGS_FILE = (
+    REPO_ROOT / "terraform" / "modules" / "app_config" / "feature_flags" / "feature_flags_local.json"
+)
 
 
 class FeatureFlagsNotConfiguredError(Exception):

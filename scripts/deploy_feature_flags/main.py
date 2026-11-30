@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Deploy feature_flags.json to AWS AppConfig if its contents differ from what's currently deployed.
+"""Deploy a feature_flags_<env>.json file to AWS AppConfig if its contents differ from what's
+currently deployed.
 
 All arguments can also be supplied via the equivalent env vars:
 APPCONFIG_APPLICATION_ID, APPCONFIG_ENVIRONMENT_ID, APPCONFIG_CONFIGURATION_PROFILE_ID,
@@ -30,10 +31,6 @@ from .helpers import strip_ignored_keys, validate_local_content, validate_requir
 
 logger = logging.getLogger(__name__)
 
-# scripts/deploy_feature_flags/main.py -> scripts/ -> repo root
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-DEFAULT_FEATURE_FLAGS_FILE = REPO_ROOT / "terraform" / "modules" / "app_config" / "feature_flags.json"
-
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -59,8 +56,10 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--feature-flags-file",
-        default=os.environ.get("APPCONFIG_FEATURE_FLAGS_FILE", str(DEFAULT_FEATURE_FLAGS_FILE)),
-        help=f"Path to the local feature flags JSON file (default: {DEFAULT_FEATURE_FLAGS_FILE})",
+        default=os.environ.get("APPCONFIG_FEATURE_FLAGS_FILE"),
+        required="APPCONFIG_FEATURE_FLAGS_FILE" not in os.environ,
+        help="Path to the environment-specific feature flags JSON file, e.g. "
+        "terraform/modules/app_config/feature_flags/feature_flags_<dev|staging|prod>.json",
     )
     return parser.parse_args()
 

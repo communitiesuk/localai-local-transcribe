@@ -1,19 +1,20 @@
 # deploy_feature_flags
 
-Reconciles `terraform/modules/app_config/feature_flags.json` against the version currently
-deployed to AWS AppConfig, and rolls out a new version if the content has changed. Feature
-flags are managed outside Terraform's lifecycle, so this script is the supported way to deploy
-changes made to `feature_flags.json`.
+Reconciles the environment-specific `terraform/modules/app_config/feature_flags/feature_flags_<env>.json`
+file against the version currently deployed to AWS AppConfig for that environment, and rolls out
+a new version if the content has changed. Feature flags are managed outside Terraform's
+lifecycle, so this script is the supported way to deploy changes made to one of these files.
 
 Logic:
 
 1. Read the currently *deployed* hosted configuration version for the environment
    (`list_deployments` + `get_hosted_configuration_version`).
-2. Reconcile (structurally compare, ignoring `_createdAt`/`_updatedAt`) it against
-   `feature_flags.json`. Those two fields are excluded because AWS stamps them dynamically on
-   each deployed version, whereas `feature_flags.json` is static and untracked by AppConfig.
+2. Reconcile (structurally compare, ignoring `_createdAt`/`_updatedAt`) it against the
+   `feature_flags_<env>.json` file passed via `--feature-flags-file`. Those two fields are
+   excluded because AWS stamps them dynamically on each deployed version, whereas the file is
+   static and untracked by AppConfig.
 3. If they match, exit without making any changes.
-4. Otherwise, create a new hosted configuration version from `feature_flags.json` - first
+4. Otherwise, create a new hosted configuration version from the file - first
    re-checking that the deployed version hasn't changed since step 1, to avoid clobbering a
    concurrent manual change - then validate the new version against the configuration
    profile's own validators (`validate_configuration`, AWS-side) before starting a deployment
@@ -46,9 +47,10 @@ Steps, in order:
    `app_config_deployment_strategy_id` (defined in `terraform/${environment}/outputs.tf`) via
    `terraform output -raw`, as step outputs.
 3. **Deploy feature flags to AppConfig** - runs `python -m deploy_feature_flags.main` with
-   `working-directory: scripts`, passing the four IDs from step 2 as CLI flags. `--feature-flags-file`
-   is left at its default, which resolves to `terraform/modules/app_config/feature_flags.json`
-   regardless of working directory.
+   `working-directory: scripts`, passing the four IDs from step 2 as CLI flags, plus
+   `--feature-flags-file` pointing at the file matching this environment (e.g.
+   `terraform/modules/app_config/feature_flags/feature_flags_development.json` for
+   `development`) - derived directly from `inputs.environment` in the workflow step itself.
 
 The step has `id: deploy`, and the job exposes `outputs.status` (`updated` or `no_change`,
 written to `$GITHUB_OUTPUT` by the script - see below) so the `notify-slack` job can report
@@ -68,10 +70,10 @@ poetry run python -m deploy_feature_flags.main \
   --environment-id <id> \
   --configuration-profile-id <id> \
   --deployment-strategy-id <id> \
-  [--feature-flags-file path/to/feature_flags.json]
+  --feature-flags-file path/to/feature_flags_<env>.json
 ```
 
-All four IDs are required. Each can be supplied either as a `--flag` or via the matching
+All five flags are required. Each can be supplied either as a `--flag` or via the matching
 environment variable instead:
 
 | Flag | Env var | Default |
@@ -80,7 +82,7 @@ environment variable instead:
 | `--environment-id` | `APPCONFIG_ENVIRONMENT_ID` | none - required |
 | `--configuration-profile-id` | `APPCONFIG_CONFIGURATION_PROFILE_ID` | none - required |
 | `--deployment-strategy-id` | `APPCONFIG_DEPLOYMENT_STRATEGY_ID` | none - required |
-| `--feature-flags-file` | `APPCONFIG_FEATURE_FLAGS_FILE` | `terraform/modules/app_config/feature_flags.json` (repo-root relative) |
+| `--feature-flags-file` | `APPCONFIG_FEATURE_FLAGS_FILE` | none - required |
 
 ### Reading the IDs via Terraform output
 
@@ -112,33 +114,44 @@ The block below is a single copy-pasteable command, paste it into the terminal a
 you're in `scripts/`:
 
 `<environment>` below is a placeholder - replace the whole `<environment>` token with the actual
-environment directory name (`development`, `staging`, or `production`) in every command.
+environment directory name (`development`, `staging`, or `production`) in every command,
+including inside the `feature_flags_<environment>.json` filename, since the file suffixes match
+the environment names exactly.
 
 ```bash
 APPCONFIG_APPLICATION_ID=$(terraform -chdir=../terraform/<environment> output -raw app_config_application_id) \
 APPCONFIG_ENVIRONMENT_ID=$(terraform -chdir=../terraform/<environment> output -raw app_config_environment_id) \
 APPCONFIG_CONFIGURATION_PROFILE_ID=$(terraform -chdir=../terraform/<environment> output -raw app_config_configuration_profile_id) \
 APPCONFIG_DEPLOYMENT_STRATEGY_ID=$(terraform -chdir=../terraform/<environment> output -raw app_config_deployment_strategy_id) \
+APPCONFIG_FEATURE_FLAGS_FILE=../terraform/modules/app_config/feature_flags/feature_flags_<environment>.json \
 poetry run python -m deploy_feature_flags.main
 ```
 
 The `cd scripts` is still required (the module needs `scripts/` as the working directory - see
 above), but the four `terraform output` calls no longer need their own `cd`: `-chdir` runs them
 against `../terraform/<environment>` directly, and their output is captured straight into the
-matching env var for the `poetry run` call on the same line. `--feature-flags-file` isn't
-involved in this, so it still falls back to its default unless you override it too.
+matching env var for the `poetry run` call on the same line. `--feature-flags-file` has no
+default, so `APPCONFIG_FEATURE_FLAGS_FILE` (or the equivalent flag) must always be supplied,
+pointing at the file for the environment you're targeting.
 
-Behaviour is identical to the CI run: if the deployed configuration already matches
-`feature_flags.json`, the script logs that there's nothing to do and exits `0` without creating
-a new version or starting a deployment. AWS credentials are picked up via boto3's normal
-credential chain (environment variables, `~/.aws/credentials` profile, SSO session, etc.) - the
-script doesn't configure or assume any role itself.
+Behaviour is identical to the CI run: if the deployed configuration already matches the
+targeted `feature_flags_<env>.json` file, the script logs that there's nothing to do and exits
+`0` without creating a new version or starting a deployment. AWS credentials are picked up via
+boto3's normal credential chain (environment variables, `~/.aws/credentials` profile, SSO
+session, etc.) - the script doesn't configure or assume any role itself.
 
 `write_github_output` (used to report `status=updated`/`status=no_change`) is a no-op outside
 GitHub Actions - it only writes if `$GITHUB_OUTPUT` is set, so running the script locally
 produces no extra files or errors.
 
-### The `feature_flags.json` file
+### The `feature_flags_<env>.json` files
+
+Each environment has its own file under `terraform/modules/app_config/feature_flags/`, with the
+suffix matching `terraform/modules/app_config/variables.tf`'s `environment_name` values exactly:
+`feature_flags_development.json`, `feature_flags_staging.json`, `feature_flags_production.json`,
+plus `feature_flags_local.json` (used only by the backend's local-dev file-read fallback, never
+deployed via this script). Keeping them separate means a flag can be rolled out to one
+environment without affecting the others.
 
 AWS AppConfig's `AWS.AppConfig.FeatureFlags` format only allows three top-level keys:
 
@@ -174,8 +187,8 @@ run a CLI deployment (or let CI pick it up) to roll it out.
 
 **Retiring a flag**: AppConfig hosted configuration versions are immutable - there's no way to
 delete or edit a version once it's been created and deployed. A flag can't be "removed" from
-history, only superseded: delete its entries from both `flags` and `values` in
-`feature_flags.json` and deploy as normal. This creates and rolls out a new version that simply
+history, only superseded: delete its entries from both `flags` and `values` in the relevant
+`feature_flags_<env>.json` file and deploy as normal. This creates and rolls out a new version that simply
 doesn't include the retired flag, which then takes effect for all clients once deployed -
 earlier versions (still containing the flag) remain in AppConfig's version history, but are no
 longer the *deployed* version, so no client refers to them anymore for normal reads. If a

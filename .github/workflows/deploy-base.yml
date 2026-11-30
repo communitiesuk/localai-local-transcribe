@@ -230,11 +230,15 @@ jobs:
           DEPLOYMENT_STRATEGY_ID=$(terraform -chdir="$TF_DIR" output -raw app_config_deployment_strategy_id)
           echo "::add-mask::$DEPLOYMENT_STRATEGY_ID"
 
+          FEATURE_FLAGS_FILE="${{ github.workspace }}/terraform/modules/app_config/feature_flags/feature_flags_${{ inputs.environment }}.json"
+
           poetry run python -m deploy_feature_flags.main \
             --application-id "$APPLICATION_ID" \
             --environment-id "$ENVIRONMENT_ID" \
             --configuration-profile-id "$CONFIGURATION_PROFILE_ID" \
-            --deployment-strategy-id "$DEPLOYMENT_STRATEGY_ID"
+            --deployment-strategy-id "$DEPLOYMENT_STRATEGY_ID" \
+            --feature-flags-file "$FEATURE_FLAGS_FILE"
+
 
   notify-slack:
     name: Notify Slack
