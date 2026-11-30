@@ -610,6 +610,7 @@ export function TranscriptionTab({
                     editing={isLineEditMode ? isSelectedForEdit : false}
                     lineEditMode={isLineEditMode}
                     onTextInput={handleTextInput}
+                    speaker={entry.speaker}
                   />
                 </div>
               )
