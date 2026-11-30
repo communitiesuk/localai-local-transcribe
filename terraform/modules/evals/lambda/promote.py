@@ -62,7 +62,6 @@ def copy_to_assets(object_key, version_id):
         CopySource={"Bucket": QUARANTINE_BUCKET, "Key": object_key, "VersionId": version_id},
         ServerSideEncryption="aws:kms",
         SSEKMSKeyId=KMS_KEY_ARN,
-        TaggingDirective="COPY",
     )
 
 
