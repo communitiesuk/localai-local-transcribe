@@ -144,3 +144,55 @@ resource "aws_iam_role_policy" "silver_task" {
   role   = aws_iam_role.silver_task.id
   policy = data.aws_iam_policy_document.silver_task.json
 }
+
+# A task that starts, transcribes one recording, and stops. It has no service, so nothing
+# keeps it running. The promotion Lambda starts it with the object key of the recording.
+# The size and the read-only root filesystem match the product worker, which does the same
+# audio conversion.
+resource "aws_ecs_task_definition" "silver" {
+  family                   = local.silver_task_family
+  cpu                      = 2048
+  memory                   = 4096
+  network_mode             = "awsvpc"
+  requires_compatibilities = ["FARGATE"]
+  execution_role_arn       = aws_iam_role.silver_execution.arn
+  task_role_arn            = aws_iam_role.silver_task.arn
+
+  volume {
+    name = "tmp"
+  }
+
+  container_definitions = jsonencode([
+    {
+      name                   = local.silver_container_name
+      essential              = true
+      image                  = "${aws_ecr_repository.silver.repository_url}:${var.silver_image_tag}"
+      user                   = "1000:1000"
+      readonlyRootFilesystem = true
+
+      mountPoints = [
+        {
+          containerPath = "/tmp"
+          sourceVolume  = "tmp"
+          readOnly      = false
+        }
+      ]
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = module.silver_log_group.name
+          awslogs-region        = data.aws_region.current.region
+          awslogs-stream-prefix = var.environment_name
+          mode                  = "non-blocking"
+          max-buffer-size       = "4m"
+        }
+      }
+    }
+  ])
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "ARM64"
+  }
+}
