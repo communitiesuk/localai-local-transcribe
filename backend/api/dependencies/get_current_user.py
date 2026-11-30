@@ -76,15 +76,6 @@ async def get_current_user(
     session: SQLSessionDep,
     x_amzn_oidc_data: Annotated[str | None, Header()] = None,
 ) -> User:
-    statement = select(User).where(User.email == "johndoe@example.gov.uk")
-
-    user = (await session.exec(statement)).one_or_none()
-
-    if not user:
-        error_message = "Local test user not found. Please ensure a user with email"
-
-        raise ValueError(error_message)
-    return user
     """
     Called on every endpoint to decode JWT passed in every request.
     Gets the user based on the email in the JWT
