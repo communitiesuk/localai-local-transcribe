@@ -230,6 +230,7 @@ export function TranscriptionTab({
   const editSnapshotRef = useRef<DialogueEntry[]>([])
   const focusDialogueEntryRef = useRef<HTMLDivElement | null>(null)
   const transcriptLineRefs = useRef<(HTMLDivElement | null)[]>([])
+  const lineIndexToFocusRef = useRef<number | null>(null)
   const [time, setTime] = useState(0)
 
   const [isLineEditMode, setIsLineEditMode] = useState(false)
@@ -258,15 +259,18 @@ export function TranscriptionTab({
 
   const scrollToPlaying = () => scrollToElement(playingRef)
 
-  const returnFocusToLine = (index: number) => {
-    requestAnimationFrame(() => {
-      const line = transcriptLineRefs.current[index]
-      if (!line) return
+  useEffect(() => {
+    const index = lineIndexToFocusRef.current
+    if (index == null) return
 
+    const line = transcriptLineRefs.current[index]
+    if (line) {
       line.tabIndex = -1
       line.focus()
-    })
-  }
+    }
+
+    lineIndexToFocusRef.current = null
+  }, [selectedLineIndex])
 
   useEffect(() => {
     if (dialogueEntryIndexToFocus === undefined) return
@@ -344,6 +348,7 @@ export function TranscriptionTab({
     if (selectedLineIndex == null) {
       return
     }
+    const editedLineIndex = selectedLineIndex
     setIsSaving(true)
     const newText =
       getValues(`entries.${selectedLineIndex}.text` as const) ?? ''
@@ -362,23 +367,23 @@ export function TranscriptionTab({
         title: 'Success',
         message: 'Line edit saved',
       })
-      setSelectedLineIndex(null)
       setSelectedLineOriginalText('')
       setLineEditInProgress(false)
       setError(null)
     } catch {
       setLineEditInProgress(false)
-      setSelectedLineIndex(null)
       setError('Failed to save line edit. Please try again.')
       // Error is handled in handleUpdateEntryText but a visual banner
       //isn't provided to relay to the user. Issue raised with the UCD team.
     } finally {
       setIsSaving(false)
-      returnFocusToLine(selectedLineIndex)
+      lineIndexToFocusRef.current = editedLineIndex
+      setSelectedLineIndex(null)
     }
   }
 
   const cancelLineEdit = () => {
+    const editedLineIndex = selectedLineIndex
     if (selectedLineIndex != null) {
       setValue(
         `entries.${selectedLineIndex}.text` as const,
@@ -386,14 +391,12 @@ export function TranscriptionTab({
         { shouldDirty: false }
       )
     }
-    setSelectedLineIndex(null)
     setSelectedLineOriginalText('')
     setLineEditInProgress(false)
     setError(null)
     clearBanner()
-    if (selectedLineIndex != null) {
-      returnFocusToLine(selectedLineIndex)
-    }
+    lineIndexToFocusRef.current = editedLineIndex
+    setSelectedLineIndex(null)
   }
 
   const handleTextInput = useCallback(() => {
