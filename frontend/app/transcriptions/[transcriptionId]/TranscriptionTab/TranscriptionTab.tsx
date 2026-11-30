@@ -229,8 +229,7 @@ export function TranscriptionTab({
   const playingRef = useRef<HTMLDivElement | null>(null)
   const editSnapshotRef = useRef<DialogueEntry[]>([])
   const focusDialogueEntryRef = useRef<HTMLDivElement | null>(null)
-  const transcriptLineRefs = useRef<(HTMLDivElement | null)[]>([])
-  const lineIndexToFocusRef = useRef<number | null>(null)
+  const transcriptRef = useRef<HTMLDivElement | null>(null)
   const [time, setTime] = useState(0)
 
   const [isLineEditMode, setIsLineEditMode] = useState(false)
@@ -258,19 +257,6 @@ export function TranscriptionTab({
   }
 
   const scrollToPlaying = () => scrollToElement(playingRef)
-
-  useEffect(() => {
-    const index = lineIndexToFocusRef.current
-    if (index == null) return
-
-    const line = transcriptLineRefs.current[index]
-    if (line) {
-      line.tabIndex = -1
-      line.focus()
-    }
-
-    lineIndexToFocusRef.current = null
-  }, [selectedLineIndex])
 
   useEffect(() => {
     if (dialogueEntryIndexToFocus === undefined) return
@@ -377,13 +363,11 @@ export function TranscriptionTab({
       //isn't provided to relay to the user. Issue raised with the UCD team.
     } finally {
       setIsSaving(false)
-      lineIndexToFocusRef.current = editedLineIndex
-      setSelectedLineIndex(null)
+      transcriptRef.current?.focus()
     }
   }
 
   const cancelLineEdit = () => {
-    const editedLineIndex = selectedLineIndex
     if (selectedLineIndex != null) {
       setValue(
         `entries.${selectedLineIndex}.text` as const,
@@ -395,8 +379,8 @@ export function TranscriptionTab({
     setLineEditInProgress(false)
     setError(null)
     clearBanner()
-    lineIndexToFocusRef.current = editedLineIndex
     setSelectedLineIndex(null)
+    transcriptRef.current?.focus()
   }
 
   const handleTextInput = useCallback(() => {
@@ -554,7 +538,11 @@ export function TranscriptionTab({
             </div>
           )}
 
-          <div className="flex flex-col gap-6">
+          <div
+            className="flex flex-col gap-6"
+            ref={transcriptRef}
+            tabIndex={-1}
+          >
             {fields.map((field, index) => {
               const entry = watchedEntries?.[index] ?? field
               const isPlaying = isEntryPlaying(
@@ -572,8 +560,6 @@ export function TranscriptionTab({
                   })}
                   key={field.id}
                   ref={(el) => {
-                    transcriptLineRefs.current[index] = el
-
                     if (isPlaying) {
                       playingRef.current = el
                     }
