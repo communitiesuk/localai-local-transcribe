@@ -239,19 +239,17 @@ export function TranscriptionTab({
   const [selectedLineOriginalText, setSelectedLineOriginalText] = useState('')
   const [lineEditInProgress, setLineEditInProgress] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
-  const [lineSelectorIndexToFocus, setLineSelectorIndexToFocus] = useState<
-    number | null
-  >(null)
+  const [lineSelectorFocus, setLineSelectorFocus] = useState<{
+    index: number
+  } | null>(null)
 
   useEffect(() => {
-    if (lineSelectorIndexToFocus == null) {
+    if (!lineSelectorFocus) {
       return
     }
 
-    const lineSelector = lineSelectorRefs.current[lineSelectorIndexToFocus]
-    lineSelector?.focus()
-    setLineSelectorIndexToFocus(null)
-  }, [lineSelectorIndexToFocus])
+    lineSelectorRefs.current[lineSelectorFocus.index]?.focus()
+  }, [lineSelectorFocus])
 
   const setError = useCallback(
     (error: string | null) => {
@@ -376,7 +374,7 @@ export function TranscriptionTab({
       //isn't provided to relay to the user. Issue raised with the UCD team.
     } finally {
       setIsSaving(false)
-      setLineSelectorIndexToFocus(editedLineIndex)
+      setLineSelectorFocus({ index: editedLineIndex })
     }
   }
 
