@@ -331,14 +331,14 @@ describe('<TranscriptionPage /> Edit transcript', () => {
     })
     await userEvent.click(editTranscriptButton)
 
-    const transcriptLine = screen.getByText('First line')
-    await userEvent.click(transcriptLine)
-
-    expect(transcriptLine).toHaveAttribute('contenteditable', 'true')
+    const transcriptLine = screen.getByRole('textbox', {
+      name: 'Alice, line 1',
+    })
+    expect(transcriptLine).toHaveValue('First line')
 
     await userEvent.type(transcriptLine, ' edited')
 
-    expect(screen.getByText('First line edited')).toBeInTheDocument()
+    expect(transcriptLine).toHaveValue('First line edited')
 
     const documentTabLink = screen.getByRole('tab', { name: 'test template' })
     expect(documentTabLink).toBeInTheDocument()
@@ -387,14 +387,14 @@ describe('<TranscriptionPage /> Edit transcript', () => {
     })
     await userEvent.click(editTranscriptButton)
 
-    const transcriptLine = screen.getByText('First line')
-    await userEvent.click(transcriptLine)
-
-    expect(transcriptLine).toHaveAttribute('contenteditable', 'true')
+    const transcriptLine = screen.getByRole('textbox', {
+      name: 'Alice, line 1',
+    })
+    expect(transcriptLine).toHaveValue('First line')
 
     await userEvent.type(transcriptLine, ' edited')
 
-    expect(screen.getByText('First line edited')).toBeInTheDocument()
+    expect(transcriptLine).toHaveValue('First line edited')
 
     const documentTabLink = screen.getByRole('tab', { name: 'test template' })
     expect(documentTabLink).toBeInTheDocument()
@@ -414,7 +414,9 @@ describe('<TranscriptionPage /> Edit transcript', () => {
 
     expect(areYouSureModal).not.toBeInTheDocument()
 
-    expect(screen.getByText('First line edited')).toBeInTheDocument()
+    expect(
+      screen.getByRole('textbox', { name: 'Alice, line 1' })
+    ).toHaveValue('First line edited')
   })
 
   it('clicking cancel in the are you sure modal should close the modal and preserve edits', async () => {
@@ -435,14 +437,14 @@ describe('<TranscriptionPage /> Edit transcript', () => {
     })
     await userEvent.click(editTranscriptButton)
 
-    const transcriptLine = screen.getByText('First line')
-    await userEvent.click(transcriptLine)
-
-    expect(transcriptLine).toHaveAttribute('contenteditable', 'true')
+    const transcriptLine = screen.getByRole('textbox', {
+      name: 'Alice, line 1',
+    })
+    expect(transcriptLine).toHaveValue('First line')
 
     await userEvent.type(transcriptLine, ' edited')
 
-    expect(screen.getByText('First line edited')).toBeInTheDocument()
+    expect(transcriptLine).toHaveValue('First line edited')
 
     const documentTabLink = screen.getByRole('tab', { name: 'test template' })
     expect(documentTabLink).toBeInTheDocument()
@@ -462,7 +464,9 @@ describe('<TranscriptionPage /> Edit transcript', () => {
 
     expect(areYouSureModal).not.toBeInTheDocument()
 
-    expect(screen.getByText('First line edited')).toBeInTheDocument()
+    expect(
+      screen.getByRole('textbox', { name: 'Alice, line 1' })
+    ).toHaveValue('First line edited')
   })
 
   it('clicking discard changes in the are you sure modal should close the modal, discards edits, and continues navigation', async () => {
@@ -483,14 +487,14 @@ describe('<TranscriptionPage /> Edit transcript', () => {
     })
     await userEvent.click(editTranscriptButton)
 
-    const transcriptLine = screen.getByText('First line')
-    await userEvent.click(transcriptLine)
-
-    expect(transcriptLine).toHaveAttribute('contenteditable', 'true')
+    const transcriptLine = screen.getByRole('textbox', {
+      name: 'Alice, line 1',
+    })
+    expect(transcriptLine).toHaveValue('First line')
 
     await userEvent.type(transcriptLine, ' edited')
 
-    expect(screen.getByText('First line edited')).toBeInTheDocument()
+    expect(transcriptLine).toHaveValue('First line edited')
 
     const documentTabLink = screen.getByRole('tab', { name: 'test template' })
     expect(documentTabLink).toBeInTheDocument()
@@ -510,7 +514,6 @@ describe('<TranscriptionPage /> Edit transcript', () => {
 
     expect(areYouSureModal).not.toBeInTheDocument()
 
-    expect(screen.queryByText('First line edited')).not.toBeInTheDocument()
     expect(documentTabLink).toHaveAttribute('aria-selected', 'true')
     expect(screen.queryByText('There is a problem')).not.toBeInTheDocument()
     expect(
@@ -518,6 +521,10 @@ describe('<TranscriptionPage /> Edit transcript', () => {
         'You must save or cancel your line edit to finish editing'
       )
     ).not.toBeInTheDocument()
+
+    await userEvent.click(transcriptTabLink)
+    expect(screen.getByText('First line')).toBeInTheDocument()
+    expect(screen.queryByDisplayValue('First line edited')).not.toBeInTheDocument()
   })
 
   it('modal is not shown and edit automatically finished if no line edit in progress on tab change', async () => {
@@ -538,10 +545,10 @@ describe('<TranscriptionPage /> Edit transcript', () => {
     })
     await userEvent.click(editTranscriptButton)
 
-    const transcriptLine = screen.getByText('First line')
-    await userEvent.click(transcriptLine)
-
-    expect(transcriptLine).toHaveAttribute('contenteditable', 'true')
+    const transcriptLine = screen.getByRole('textbox', {
+      name: 'Alice, line 1',
+    })
+    expect(transcriptLine).toHaveValue('First line')
 
     const finishEditingButton = screen.getByRole('button', {
       name: 'Finish editing',
