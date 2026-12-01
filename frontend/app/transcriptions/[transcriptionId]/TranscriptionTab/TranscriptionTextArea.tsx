@@ -14,6 +14,11 @@ export const TranscriptionTextArea = ({
   onTextInput?: () => void
   speaker: string
 }) => {
+  const resizeTextArea = (textArea: HTMLTextAreaElement) => {
+    textArea.style.height = 'auto'
+    textArea.style.height = `${textArea.scrollHeight + textArea.offsetHeight - textArea.clientHeight}px`
+  }
+
   return (
     <div className="flex-1">
       <Controller
@@ -21,9 +26,17 @@ export const TranscriptionTextArea = ({
           editing ? (
             <textarea
               {...field}
+              ref={(element) => {
+                field.ref(element)
+
+                if (element) {
+                  resizeTextArea(element)
+                }
+              }}
               aria-label={`${speaker}, line ${index + 1}`}
               onChange={(event) => {
                 field.onChange(event)
+                resizeTextArea(event.currentTarget)
                 onTextInput?.()
               }}
               className="govuk-textarea govuk-!-margin-bottom-0 w-full"
