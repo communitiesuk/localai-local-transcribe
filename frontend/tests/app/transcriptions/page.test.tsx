@@ -414,9 +414,9 @@ describe('<TranscriptionPage /> Edit transcript', () => {
 
     expect(areYouSureModal).not.toBeInTheDocument()
 
-    expect(
-      screen.getByRole('textbox', { name: 'Alice, line 1' })
-    ).toHaveValue('First line edited')
+    expect(screen.getByRole('textbox', { name: 'Alice, line 1' })).toHaveValue(
+      'First line edited'
+    )
   })
 
   it('clicking cancel in the are you sure modal should close the modal and preserve edits', async () => {
@@ -464,9 +464,9 @@ describe('<TranscriptionPage /> Edit transcript', () => {
 
     expect(areYouSureModal).not.toBeInTheDocument()
 
-    expect(
-      screen.getByRole('textbox', { name: 'Alice, line 1' })
-    ).toHaveValue('First line edited')
+    expect(screen.getByRole('textbox', { name: 'Alice, line 1' })).toHaveValue(
+      'First line edited'
+    )
   })
 
   it('clicking discard changes in the are you sure modal should close the modal, discards edits, and continues navigation', async () => {
@@ -524,7 +524,9 @@ describe('<TranscriptionPage /> Edit transcript', () => {
 
     await userEvent.click(transcriptTabLink)
     expect(screen.getByText('First line')).toBeInTheDocument()
-    expect(screen.queryByDisplayValue('First line edited')).not.toBeInTheDocument()
+    expect(
+      screen.queryByDisplayValue('First line edited')
+    ).not.toBeInTheDocument()
   })
 
   it('modal is not shown and edit automatically finished if no line edit in progress on tab change', async () => {
