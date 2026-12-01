@@ -229,7 +229,7 @@ export function TranscriptionTab({
   const playingRef = useRef<HTMLDivElement | null>(null)
   const editSnapshotRef = useRef<DialogueEntry[]>([])
   const focusDialogueEntryRef = useRef<HTMLDivElement | null>(null)
-  const transcriptRef = useRef<HTMLDivElement | null>(null)
+  const lineSelectorRefs = useRef<Array<HTMLInputElement | null>>([])
   const [time, setTime] = useState(0)
 
   const [isLineEditMode, setIsLineEditMode] = useState(false)
@@ -239,6 +239,19 @@ export function TranscriptionTab({
   const [selectedLineOriginalText, setSelectedLineOriginalText] = useState('')
   const [lineEditInProgress, setLineEditInProgress] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [lineSelectorIndexToFocus, setLineSelectorIndexToFocus] = useState<
+    number | null
+  >(null)
+
+  useEffect(() => {
+    if (lineSelectorIndexToFocus == null) {
+      return
+    }
+
+    const lineSelector = lineSelectorRefs.current[lineSelectorIndexToFocus]
+    lineSelector?.focus()
+    setLineSelectorIndexToFocus(null)
+  }, [lineSelectorIndexToFocus])
 
   const setError = useCallback(
     (error: string | null) => {
@@ -363,11 +376,12 @@ export function TranscriptionTab({
       //isn't provided to relay to the user. Issue raised with the UCD team.
     } finally {
       setIsSaving(false)
-      transcriptRef.current?.focus()
+      setLineSelectorIndexToFocus(editedLineIndex)
     }
   }
 
   const cancelLineEdit = () => {
+    const cancelledLineIndex = selectedLineIndex
     if (selectedLineIndex != null) {
       setValue(
         `entries.${selectedLineIndex}.text` as const,
@@ -380,7 +394,9 @@ export function TranscriptionTab({
     setError(null)
     clearBanner()
     setSelectedLineIndex(null)
-    transcriptRef.current?.focus()
+    if (cancelledLineIndex != null) {
+      lineSelectorRefs.current[cancelledLineIndex]?.focus()
+    }
   }
 
   const handleTextInput = useCallback(() => {
@@ -538,11 +554,7 @@ export function TranscriptionTab({
             </div>
           )}
 
-          <div
-            className="flex flex-col gap-6"
-            ref={transcriptRef}
-            tabIndex={-1}
-          >
+          <div className="flex flex-col gap-6">
             {fields.map((field, index) => {
               const entry = watchedEntries?.[index] ?? field
               const isPlaying = isEntryPlaying(
@@ -597,6 +609,9 @@ export function TranscriptionTab({
                       checked={isSelectedForEdit}
                       onChange={() => selectLineForEdit(index)}
                       aria-label={`Select line ${index + 1} to edit`}
+                      ref={(element) => {
+                        lineSelectorRefs.current[index] = element
+                      }}
                       className="mt-1.5 shrink-0 cursor-pointer"
                     />
                   )}
@@ -612,9 +627,7 @@ export function TranscriptionTab({
                   <TranscriptionTextArea
                     control={control}
                     index={index}
-                    onSaveText={handleUpdateEntryText}
                     editing={isLineEditMode ? isSelectedForEdit : false}
-                    lineEditMode={isLineEditMode}
                     onTextInput={handleTextInput}
                     speaker={entry.speaker}
                   />

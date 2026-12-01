@@ -10,13 +10,7 @@ export const TranscriptionTextArea = ({
 }: {
   index: number
   control: Control<DialogueEntryForm>
-  onSaveText: (
-    index: number,
-    newText: string,
-    previousText: string
-  ) => Promise<void>
   editing: boolean
-  lineEditMode?: boolean
   onTextInput?: () => void
   speaker: string
 }) => {
@@ -28,7 +22,6 @@ export const TranscriptionTextArea = ({
             <textarea
               {...field}
               aria-label={`${speaker}, line ${index + 1}`}
-              readOnly={!editing}
               onChange={(event) => {
                 field.onChange(event)
                 onTextInput?.()
