@@ -107,6 +107,10 @@ class TranscriptionConfirmResponse(BaseModel):
     id: uuid.UUID
 
 
+class FeatureFlagResponse(BaseModel):
+    enabled: bool
+
+
 class UpdateTranscriptionTitleRequest(BaseModel):
     title: str | None = None
 
