@@ -56,6 +56,19 @@ export function buildTranscriptionHtml(
 const cloneEntries = (entries: DialogueEntry[]) =>
   entries.map((e) => ({ ...e }))
 
+export function getTranscriptDisplayName(
+  title: string | null,
+  date: string | null | undefined
+): string {
+  if (title) {
+    return title
+  }
+  if (date) {
+    return new Date(date).toLocaleDateString('en-GB')
+  }
+  return 'Transcript'
+}
+
 export function TranscriptionTab({
   transcription,
   onLineEditError,
@@ -285,6 +298,11 @@ export function TranscriptionTab({
     }
   }, [dialogueEntryIndexToFocus, onDialogueEntryFocusLost])
 
+  const transcriptDisplayName = getTranscriptDisplayName(
+    transcription.title,
+    recordings?.[0]?.created_datetime
+  )
+
   const hasRecordings = !!recordings && !!recordings.length
 
   const delayedScroll = () =>
@@ -455,7 +473,7 @@ export function TranscriptionTab({
                 setBanner({
                   variant: 'success',
                   title: 'Success',
-                  message: `'${transcription.title}' copied to clipboard`,
+                  message: `'${transcriptDisplayName}' copied to clipboard`,
                 })
               }}
               disabled={isLineEditMode}
@@ -472,7 +490,7 @@ export function TranscriptionTab({
                   setBanner({
                     variant: 'success',
                     title: 'Success',
-                    message: 'Transcript downloaded',
+                    message: `'${transcriptDisplayName}' downloaded`,
                   })
                 }}
                 disabled={isLineEditMode}
