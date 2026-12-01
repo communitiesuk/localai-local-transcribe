@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import math
 import subprocess
 from datetime import date, timedelta
 
@@ -65,8 +64,10 @@ def fetch_aws_emissions(start: str, end: str) -> dict:
 def prompt_for_aws_emissions() -> dict:
     """Collect last month's AWS carbon emissions from the AWS Console."""
 
-    print("\nOpen the AWS Sustainability page in the AWS Console.")
-    print("Find the latest month's carbon footprint and enter these two values.")
+    print("\nOpen the AWS Sustainability console:")
+    print("https://console.aws.amazon.com/sustainability/")
+    print("Choose Carbon emissions in the left navigation.")
+    print("For the latest available month, enter the MBM and LBM totals shown in the summary.")
 
     emissions = {}
     for key, label in [
@@ -80,8 +81,8 @@ def prompt_for_aws_emissions() -> dict:
             except ValueError:
                 print("  Enter a number, for example 0.017317.")
                 continue
-            if value < 0 or not math.isfinite(value):
-                print("  Enter a finite value greater than or equal to zero.")
+            if value < 0:
+                print("  Enter a value greater than or equal to zero.")
                 continue
             emissions[key] = {"Value": value}
             break
