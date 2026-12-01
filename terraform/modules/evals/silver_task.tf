@@ -190,6 +190,13 @@ resource "aws_ecs_task_definition" "silver" {
       user                   = "1000:1000"
       readonlyRootFilesystem = true
 
+      # The names the entrypoint needs to find the assets bucket and to publish the "draft
+      # ready" message. The Lambda only passes the key of the recording.
+      environment = [
+        { name = "ASSETS_BUCKET", value = module.evals_bucket["assets"].bucket },
+        { name = "ALERT_TOPIC_ARN", value = aws_sns_topic.silver_alerts.arn },
+      ]
+
       mountPoints = [
         {
           containerPath = "/tmp"
