@@ -14,6 +14,7 @@ import {
 } from '@/components/govuk/table'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { formatRecordedDateText } from '@/lib/utils'
 
 export const UnlabelledTranscriptions = () => {
   const searchParams = useSearchParams()
@@ -92,6 +93,12 @@ export const UnlabelledTranscriptions = () => {
                       href={`/transcriptions/${transcription.id}`}
                     >
                       View
+                      <span className={'govuk-visually-hidden'}>
+                        link to unlabelled recording, recorded on{' '}
+                        {formatRecordedDateText(
+                          transcription.date_of_recording
+                        ) ?? 'unknown date'}
+                      </span>
                     </Link>
                   </GovukTableCell>
                 </GovukTableRow>

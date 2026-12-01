@@ -69,6 +69,19 @@ export function formatDate(date: string): string {
   return new Date(date).toLocaleDateString('en-GB').replaceAll('/', '-')
 }
 
+/**
+ * Formats a date as a plain "dd/mm/yyyy hh:mm:ss" string, suitable for
+ * visually-hidden accessible link labels where block elements (e.g.
+ * <div>/<br>) would be invalid nested content. Returns null when no date
+ * is provided.
+ */
+export function formatRecordedDateText(
+  date: string | null | undefined
+): string | null {
+  if (!date) return null
+  return `${new Date(date).toLocaleDateString('en-GB')} ${new Date(date).toLocaleTimeString('en-GB')}`
+}
+
 function stripHtmlTags(html: string) {
   const tmp = document.createElement('DIV')
   tmp.innerHTML = html
