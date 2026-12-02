@@ -1,5 +1,6 @@
 import { DialogueEntryForm } from '@/app/transcriptions/[transcriptionId]/TranscriptionTab/TranscriptionTab'
 import { Control, Controller } from 'react-hook-form'
+import { GovukTextarea } from '@/components/govuk'
 
 export const TranscriptionTextArea = ({
   index,
@@ -24,8 +25,10 @@ export const TranscriptionTextArea = ({
       <Controller
         render={({ field }) =>
           editing ? (
-            <textarea
+            <GovukTextarea
               {...field}
+              id={`transcription-line-${index}`}
+              rows={2}
               ref={(element) => {
                 field.ref(element)
 
@@ -39,7 +42,7 @@ export const TranscriptionTextArea = ({
                 resizeTextArea(event.currentTarget)
                 onTextInput?.()
               }}
-              className="govuk-textarea govuk-!-margin-bottom-0 w-full"
+              className="govuk-!-margin-bottom-0"
             />
           ) : (
             <p className="govuk-body govuk-!-margin-bottom-0 flex-1 px-2">
