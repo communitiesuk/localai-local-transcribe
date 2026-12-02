@@ -382,6 +382,26 @@ describe('TranscriptionTab cancel line edit', () => {
     expect(screen.getByText('Original text')).toBeInTheDocument()
   })
 
+  it('returns focus to the edited line radio after cancelling', async () => {
+    renderTab(twoEntryTranscription)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit transcript' }))
+    fireEvent.click(
+      screen.getByRole('radio', { name: 'Select line 2 to edit' })
+    )
+    fireEvent.change(screen.getByRole('textbox', { name: 'Bob, line 2' }), {
+      target: { value: 'Edited second line' },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel line edit' }))
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('radio', { name: 'Select line 2 to edit' })
+      ).toHaveFocus()
+    })
+  })
+
   it('disables Save and Cancel after cancelling', () => {
     renderTab(transcription)
     fireEvent.click(screen.getByRole('button', { name: 'Edit transcript' }))
@@ -418,6 +438,27 @@ describe('TranscriptionTab save line edit', () => {
         title: 'Success',
         message: 'Line edit saved',
       })
+    })
+  })
+
+  it('returns focus to the edited line radio after saving', async () => {
+    updateDialogueEntryTextMock.mockResolvedValue(undefined)
+    renderTab(twoEntryTranscription)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit transcript' }))
+    fireEvent.click(
+      screen.getByRole('radio', { name: 'Select line 2 to edit' })
+    )
+    fireEvent.change(screen.getByRole('textbox', { name: 'Bob, line 2' }), {
+      target: { value: 'Edited second line' },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save line edit' }))
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('radio', { name: 'Select line 2 to edit' })
+      ).toHaveFocus()
     })
   })
 

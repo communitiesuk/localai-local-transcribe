@@ -364,7 +364,7 @@ export function TranscriptionTab({
         title: 'Success',
         message: 'Line edit saved',
       })
-      setSelectedLineOriginalText('')
+      setSelectedLineOriginalText(newText)
       setLineEditInProgress(false)
       setError(null)
     } catch {
