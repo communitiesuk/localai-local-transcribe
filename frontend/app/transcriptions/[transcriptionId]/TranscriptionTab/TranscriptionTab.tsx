@@ -393,7 +393,7 @@ export function TranscriptionTab({
     clearBanner()
     setSelectedLineIndex(null)
     if (cancelledLineIndex != null) {
-      lineSelectorRefs.current[cancelledLineIndex]?.focus()
+      setLineSelectorFocus({ index: cancelledLineIndex })
     }
   }
 
