@@ -123,8 +123,19 @@ def main() -> int:
     validate_required_args(args)
 
     feature_flags_path = Path(args.feature_flags_file)
-    local_content = json.loads(feature_flags_path.read_text())
-    local_content_bytes = feature_flags_path.read_bytes()
+    try:
+        local_content_bytes = feature_flags_path.read_bytes()
+    except OSError:
+        logger.exception("Failed to read feature flags file %s.", feature_flags_path)
+        write_github_output("status", "error")
+        return 1
+
+    try:
+        local_content = json.loads(local_content_bytes)
+    except json.JSONDecodeError:
+        logger.exception("%s is not valid JSON.", feature_flags_path)
+        write_github_output("status", "error")
+        return 1
 
     if not validate_local_content(feature_flags_path, local_content):
         return 1
