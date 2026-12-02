@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, within } from '@testing-library/react'
 import TranscriptionPage from '@/app/transcriptions/[transcriptionId]/page'
+import TranscriptionLayout from '@/app/transcriptions/[transcriptionId]/layout'
 import userEvent from '@testing-library/user-event/dist/cjs/index.js'
 import {
   QueryClient,
@@ -223,6 +224,42 @@ describe('<TranscriptionPage /> View quote', () => {
         'Quote [100] is not attributed to anything in the transcript'
       )
     ).toBeInTheDocument()
+  })
+})
+
+describe('<TranscriptionPage /> back link (TranscriptionLayout)', () => {
+  beforeAll(() => {
+    document.elementFromPoint = () => null
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    configureQueries()
+    vi.mocked(useMutation).mockReturnValue({
+      mutate: () => {},
+      isPending: false,
+    } as unknown as ReturnType<typeof useMutation>)
+    Element.prototype.scrollIntoView = () => {}
+
+    vi.mocked(useQueryClient).mockReturnValue({
+      setQueryData: vi.fn(),
+      invalidateQueries: vi.fn(),
+    } as unknown as QueryClient)
+  })
+
+  it('renders exactly one back link above the page content when wrapped in TranscriptionLayout', async () => {
+    await act(async () =>
+      render(
+        <TranscriptionLayout>
+          <TranscriptionPage
+            params={Promise.resolve({ transcriptionId: '1' })}
+          />
+        </TranscriptionLayout>
+      )
+    )
+
+    expect(screen.getAllByRole('link', { name: 'Back' })).toHaveLength(1)
+    expect(screen.getByRole('tab', { name: 'Transcript' })).toBeInTheDocument()
   })
 })
 
@@ -522,5 +559,79 @@ describe('<TranscriptionPage /> Edit transcript', () => {
 
     expect(documentTabLink).toHaveAttribute('aria-selected', 'true')
     expect(finishEditingButton).not.toBeInTheDocument()
+  })
+})
+describe('<TranscriptionPage /> failed transcription', () => {
+  const renderWithTranscription = async (
+    failedTranscription: TranscriptionGetResponse
+  ) => {
+    vi.mocked(useQuery).mockImplementation(((opts: {
+      queryKey?: unknown[]
+    }) => {
+      switch (opts?.queryKey?.[0]) {
+        case 'transcription':
+          return { data: failedTranscription }
+        case 'recordings':
+          return { data: [] }
+        default:
+          return { data: [] }
+      }
+    }) as unknown as typeof useQuery)
+
+    await act(async () =>
+      render(
+        <TranscriptionPage params={Promise.resolve({ transcriptionId: '1' })} />
+      )
+    )
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(useQueryClient).mockReturnValue({
+      setQueryData: vi.fn(),
+      invalidateQueries: vi.fn(),
+    } as unknown as QueryClient)
+  })
+
+  it('tells the user no speech was detected when nothing was recognised', async () => {
+    await renderWithTranscription({
+      ...transcription,
+      status: 'failed',
+      dialogue_entries: null,
+      failure_reason: 'no_speech_detected',
+    })
+
+    expect(screen.getByText('No speech detected')).toBeInTheDocument()
+    expect(
+      screen.getByText(/We could not pick out any speech in this recording/)
+    ).toBeInTheDocument()
+  })
+
+  it('tells someone who uploaded a file to check the file, not their microphone', async () => {
+    await renderWithTranscription({
+      ...transcription,
+      status: 'failed',
+      dialogue_entries: null,
+      failure_reason: 'no_speech_detected',
+      is_upload: true,
+    })
+
+    expect(
+      screen.getByText(/Check the file and upload it again/)
+    ).toBeInTheDocument()
+  })
+
+  it('keeps the general wording when the transcription failed for another reason', async () => {
+    await renderWithTranscription({
+      ...transcription,
+      status: 'failed',
+      dialogue_entries: null,
+      failure_reason: 'error',
+    })
+
+    expect(screen.getByText('Transcription failed')).toBeInTheDocument()
+    expect(
+      screen.getByText(/Something went wrong with your transcription/)
+    ).toBeInTheDocument()
   })
 })
