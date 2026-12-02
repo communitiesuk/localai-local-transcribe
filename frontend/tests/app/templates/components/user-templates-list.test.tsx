@@ -77,14 +77,12 @@ describe('<UserTemplatesList />', () => {
     expect(screen.getByText('General')).toBeInTheDocument()
     expect(screen.getByText('Custom assessment')).toBeInTheDocument()
     expect(screen.getByText('02/01/2025')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Duplicate' })).toHaveAttribute(
-      'href',
-      '/templates/default/default-general/duplicate'
-    )
-    expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute(
-      'href',
-      '/templates/template-1'
-    )
+    expect(
+      screen.getByRole('link', { name: 'Duplicate template: General' })
+    ).toHaveAttribute('href', '/templates/default/default-general/duplicate')
+    expect(
+      screen.getByRole('link', { name: 'Edit template: Custom assessment' })
+    ).toHaveAttribute('href', '/templates/template-1')
   })
 
   it('keeps the Edit action usable when a title is long and unbroken', () => {
@@ -109,7 +107,9 @@ describe('<UserTemplatesList />', () => {
 
     expect(screen.getByText(longName)).toBeInTheDocument()
 
-    const edit = screen.getByRole('link', { name: 'Edit' })
+    const edit = screen.getByRole('link', {
+      name: `Edit template: ${longName}`,
+    })
     expect(edit).toHaveAttribute('href', '/templates/template-1')
     expect(edit.closest('td')).toHaveClass('whitespace-nowrap')
   })
