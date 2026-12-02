@@ -65,6 +65,16 @@ module "networking" {
   vpc_flow_cloudwatch_log_expiration_days = local.cloudwatch_log_expiration_days
 }
 
+module "evals" {
+  source = "../modules/evals"
+
+  environment_name       = local.environment_name
+  vpc_id                 = module.networking.vpc.id
+  vpc_cidr_block         = module.networking.vpc.cidr_block
+  availability_zone      = module.networking.private_subnets[0].availability_zone
+  private_route_table_id = module.networking.private_route_table_id
+}
+
 module "frontdoor" {
   source = "../modules/frontdoor"
 
@@ -128,6 +138,7 @@ module "github_actions_access" {
 
   environment_name                   = local.environment_name
   deployment_branch                  = "development"
+  allow_plan_from_pull_requests      = true
   push_frontend_ecr_image_policy_arn = module.ecr.push_frontend_ecr_image_policy_arn
   push_backend_ecr_image_policy_arn  = module.ecr.push_backend_ecr_image_policy_arn
   push_worker_ecr_image_policy_arn   = module.ecr.push_worker_ecr_image_policy_arn
@@ -209,6 +220,11 @@ module "ecs" {
   vpc_id               = module.networking.vpc.id
   app_url              = local.app_host
 
+  app_config_application_id           = module.app_config.application_id
+  app_config_environment_id           = module.app_config.environment_id
+  app_config_configuration_profile_id = module.app_config.configuration_profile_id
+  app_config_read_policy_arn          = module.app_config.read_policy_arn
+
   frontend_image_name = "${module.ecr.ecr_frontend_repository_url}:${var.image_tag}"
   backend_image_name  = "${module.ecr.ecr_backend_repository_url}:${var.image_tag}"
   worker_image_name   = "${module.ecr.ecr_worker_repository_url}:${var.image_tag}"
@@ -248,6 +264,12 @@ module "uploads_bucket" {
   force_destroy                 = false
   worker_task_role_name         = module.ecs.worker_task_role_name
   backend_task_role_name        = module.ecs.backend_task_role_name
+}
+
+module "app_config" {
+  source = "../modules/app_config"
+
+  environment_name = local.environment_name
 }
 
 module "monitoring" {
