@@ -17,6 +17,7 @@ from common.database.postgres_models import (
     RecordingSource,
     SummaryCopyType,
     TemplateType,
+    TranscriptionFailureReason,
     UserRole,
 )
 from common.settings import get_settings
@@ -107,7 +108,7 @@ class TranscriptionConfirmResponse(BaseModel):
 
 
 class UpdateTranscriptionTitleRequest(BaseModel):
-    title: str | None = None
+    title: str | None
 
 
 class UpdateTranscriptionMetadataRequest(BaseModel):
@@ -219,6 +220,7 @@ class TranscriptionGetResponse(BaseModel):
     client_name: str | None
     case_id: str | None
     client_date_of_birth: datetime | None
+    failure_reason: TranscriptionFailureReason | None = None
 
 
 class SingleRecording(BaseModel):
