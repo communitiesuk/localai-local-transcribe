@@ -40,7 +40,7 @@ resource "aws_appconfig_hosted_configuration_version" "main" {
   description              = "AppConfig feature flag configuration version for ${var.environment_name}"
   content_type             = "application/json"
 
-  content = file("${path.module}/feature_flags.json")
+  content = file("${path.module}/feature_flags/feature_flags_${var.environment_name}.json")
 
   lifecycle {
     ignore_changes = [
