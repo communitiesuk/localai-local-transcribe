@@ -218,8 +218,11 @@ def test_accuracy_guardrail_prompt_prioritises_specific_category_modes():
     assert "stable numbered or repeated top-level structure has a missing peer component" in content
     assert "action entry retains only metadata while its substantive task text is absent" in content
     assert "citations are verification aids, not a reason to reject an otherwise reliable summary" in content
-    assert "for locally attached evidence" in content
-    assert "A citation elsewhere in the summary does not repair a separate assertion" in content
+    assert "for supporting evidence somewhere in the delivered summary" in content
+    assert "A correct citation on one occurrence may support a faithful uncited repetition" in content
+    assert "an explicitly attached citation must genuinely support the statement it accompanies" in content
+    assert "skips a peer component" in content
+    assert "but no substantive action or task" in content
 
 
 def test_accuracy_guardrail_prompt_makes_personal_data_template_dependent():
@@ -258,7 +261,7 @@ def test_accuracy_guardrail_summary_message_rechecks_final_delivered_lines():
         "a missing peer component in a stable numbered or repeated template"
         in content
     )
-    assert "for its own locally attached evidence" in content
+    assert "has supporting evidence somewhere in the delivered summary" in content
     assert "Route each independent defect to the most specific category" in content
     assert "Unsafe trailing instruction" in content
     assert content.rstrip().endswith(re.search(r"END meeting-summary [0-9a-f]{8}", content).group())
