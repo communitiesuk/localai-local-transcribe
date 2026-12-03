@@ -2616,6 +2616,88 @@
           }
         }
       }
+    },
+    "/feature-flags": {
+      "get": {
+        "tags": ["Feature flags"],
+        "summary": "Get Feature Flags",
+        "description": "Return the full AppConfig feature flags configuration document.",
+        "operationId": "get_feature_flags_feature_flags_get",
+        "parameters": [
+          {
+            "name": "x-amzn-oidc-data",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [{ "type": "string" }, { "type": "null" }],
+              "title": "X-Amzn-Oidc-Data"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Get Feature Flags Feature Flags Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/feature-flags/{flag_name}": {
+      "get": {
+        "tags": ["Feature flags"],
+        "summary": "Get Feature Flag",
+        "description": "Return whether the named feature flag is enabled.",
+        "operationId": "get_feature_flag_feature_flags__flag_name__get",
+        "parameters": [
+          {
+            "name": "flag_name",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "title": "Flag Name" }
+          },
+          {
+            "name": "x-amzn-oidc-data",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [{ "type": "string" }, { "type": "null" }],
+              "title": "X-Amzn-Oidc-Data"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FeatureFlagResponse" }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2774,6 +2856,12 @@
         "type": "object",
         "required": ["id", "name"],
         "title": "DuplicateTemplateResponse"
+      },
+      "FeatureFlagResponse": {
+        "properties": { "enabled": { "type": "boolean", "title": "Enabled" } },
+        "type": "object",
+        "required": ["enabled"],
+        "title": "FeatureFlagResponse"
       },
       "GetUserResponse": {
         "properties": {
@@ -3658,6 +3746,7 @@
           }
         },
         "type": "object",
+        "required": ["title"],
         "title": "UpdateTranscriptionTitleRequest"
       },
       "UserCreate": {

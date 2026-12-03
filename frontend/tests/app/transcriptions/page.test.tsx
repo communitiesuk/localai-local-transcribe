@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, within } from '@testing-library/react'
 import TranscriptionPage from '@/app/transcriptions/[transcriptionId]/page'
+import TranscriptionLayout from '@/app/transcriptions/[transcriptionId]/layout'
 import userEvent from '@testing-library/user-event/dist/cjs/index.js'
 import {
   QueryClient,
@@ -226,6 +227,42 @@ describe('<TranscriptionPage /> View quote', () => {
   })
 })
 
+describe('<TranscriptionPage /> back link (TranscriptionLayout)', () => {
+  beforeAll(() => {
+    document.elementFromPoint = () => null
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    configureQueries()
+    vi.mocked(useMutation).mockReturnValue({
+      mutate: () => {},
+      isPending: false,
+    } as unknown as ReturnType<typeof useMutation>)
+    Element.prototype.scrollIntoView = () => {}
+
+    vi.mocked(useQueryClient).mockReturnValue({
+      setQueryData: vi.fn(),
+      invalidateQueries: vi.fn(),
+    } as unknown as QueryClient)
+  })
+
+  it('renders exactly one back link above the page content when wrapped in TranscriptionLayout', async () => {
+    await act(async () =>
+      render(
+        <TranscriptionLayout>
+          <TranscriptionPage
+            params={Promise.resolve({ transcriptionId: '1' })}
+          />
+        </TranscriptionLayout>
+      )
+    )
+
+    expect(screen.getAllByRole('link', { name: 'Back' })).toHaveLength(1)
+    expect(screen.getByRole('tab', { name: 'Transcript' })).toBeInTheDocument()
+  })
+})
+
 describe('<TranscriptionPage /> Edit transcript', () => {
   beforeAll(() => {
     // We stub this method because tiptap expects to be running in a real DOM
@@ -294,14 +331,14 @@ describe('<TranscriptionPage /> Edit transcript', () => {
     })
     await userEvent.click(editTranscriptButton)
 
-    const transcriptLine = screen.getByText('First line')
-    await userEvent.click(transcriptLine)
-
-    expect(transcriptLine).toHaveAttribute('contenteditable', 'true')
+    const transcriptLine = screen.getByRole('textbox', {
+      name: 'Alice, line 1',
+    })
+    expect(transcriptLine).toHaveValue('First line')
 
     await userEvent.type(transcriptLine, ' edited')
 
-    expect(screen.getByText('First line edited')).toBeInTheDocument()
+    expect(transcriptLine).toHaveValue('First line edited')
 
     const documentTabLink = screen.getByRole('tab', { name: 'test template' })
     expect(documentTabLink).toBeInTheDocument()
@@ -350,14 +387,14 @@ describe('<TranscriptionPage /> Edit transcript', () => {
     })
     await userEvent.click(editTranscriptButton)
 
-    const transcriptLine = screen.getByText('First line')
-    await userEvent.click(transcriptLine)
-
-    expect(transcriptLine).toHaveAttribute('contenteditable', 'true')
+    const transcriptLine = screen.getByRole('textbox', {
+      name: 'Alice, line 1',
+    })
+    expect(transcriptLine).toHaveValue('First line')
 
     await userEvent.type(transcriptLine, ' edited')
 
-    expect(screen.getByText('First line edited')).toBeInTheDocument()
+    expect(transcriptLine).toHaveValue('First line edited')
 
     const documentTabLink = screen.getByRole('tab', { name: 'test template' })
     expect(documentTabLink).toBeInTheDocument()
@@ -377,7 +414,9 @@ describe('<TranscriptionPage /> Edit transcript', () => {
 
     expect(areYouSureModal).not.toBeInTheDocument()
 
-    expect(screen.getByText('First line edited')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Alice, line 1' })).toHaveValue(
+      'First line edited'
+    )
   })
 
   it('clicking cancel in the are you sure modal should close the modal and preserve edits', async () => {
@@ -398,14 +437,14 @@ describe('<TranscriptionPage /> Edit transcript', () => {
     })
     await userEvent.click(editTranscriptButton)
 
-    const transcriptLine = screen.getByText('First line')
-    await userEvent.click(transcriptLine)
-
-    expect(transcriptLine).toHaveAttribute('contenteditable', 'true')
+    const transcriptLine = screen.getByRole('textbox', {
+      name: 'Alice, line 1',
+    })
+    expect(transcriptLine).toHaveValue('First line')
 
     await userEvent.type(transcriptLine, ' edited')
 
-    expect(screen.getByText('First line edited')).toBeInTheDocument()
+    expect(transcriptLine).toHaveValue('First line edited')
 
     const documentTabLink = screen.getByRole('tab', { name: 'test template' })
     expect(documentTabLink).toBeInTheDocument()
@@ -425,7 +464,9 @@ describe('<TranscriptionPage /> Edit transcript', () => {
 
     expect(areYouSureModal).not.toBeInTheDocument()
 
-    expect(screen.getByText('First line edited')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Alice, line 1' })).toHaveValue(
+      'First line edited'
+    )
   })
 
   it('clicking discard changes in the are you sure modal should close the modal, discards edits, and continues navigation', async () => {
@@ -446,14 +487,14 @@ describe('<TranscriptionPage /> Edit transcript', () => {
     })
     await userEvent.click(editTranscriptButton)
 
-    const transcriptLine = screen.getByText('First line')
-    await userEvent.click(transcriptLine)
-
-    expect(transcriptLine).toHaveAttribute('contenteditable', 'true')
+    const transcriptLine = screen.getByRole('textbox', {
+      name: 'Alice, line 1',
+    })
+    expect(transcriptLine).toHaveValue('First line')
 
     await userEvent.type(transcriptLine, ' edited')
 
-    expect(screen.getByText('First line edited')).toBeInTheDocument()
+    expect(transcriptLine).toHaveValue('First line edited')
 
     const documentTabLink = screen.getByRole('tab', { name: 'test template' })
     expect(documentTabLink).toBeInTheDocument()
@@ -473,13 +514,18 @@ describe('<TranscriptionPage /> Edit transcript', () => {
 
     expect(areYouSureModal).not.toBeInTheDocument()
 
-    expect(screen.queryByText('First line edited')).not.toBeInTheDocument()
     expect(documentTabLink).toHaveAttribute('aria-selected', 'true')
     expect(screen.queryByText('There is a problem')).not.toBeInTheDocument()
     expect(
       screen.queryByText(
         'You must save or cancel your line edit to finish editing'
       )
+    ).not.toBeInTheDocument()
+
+    await userEvent.click(transcriptTabLink)
+    expect(screen.getByText('First line')).toBeInTheDocument()
+    expect(
+      screen.queryByDisplayValue('First line edited')
     ).not.toBeInTheDocument()
   })
 
@@ -501,10 +547,10 @@ describe('<TranscriptionPage /> Edit transcript', () => {
     })
     await userEvent.click(editTranscriptButton)
 
-    const transcriptLine = screen.getByText('First line')
-    await userEvent.click(transcriptLine)
-
-    expect(transcriptLine).toHaveAttribute('contenteditable', 'true')
+    const transcriptLine = screen.getByRole('textbox', {
+      name: 'Alice, line 1',
+    })
+    expect(transcriptLine).toHaveValue('First line')
 
     const finishEditingButton = screen.getByRole('button', {
       name: 'Finish editing',

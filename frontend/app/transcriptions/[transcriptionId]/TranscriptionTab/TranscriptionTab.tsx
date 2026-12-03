@@ -56,6 +56,19 @@ export function buildTranscriptionHtml(
 const cloneEntries = (entries: DialogueEntry[]) =>
   entries.map((e) => ({ ...e }))
 
+export function getTranscriptDisplayName(
+  title: string | null,
+  date: string | null | undefined
+): string {
+  if (title) {
+    return title
+  }
+  if (date) {
+    return new Date(date).toLocaleDateString('en-GB')
+  }
+  return 'Transcript'
+}
+
 export function TranscriptionTab({
   transcription,
   onLineEditError,
@@ -229,6 +242,7 @@ export function TranscriptionTab({
   const playingRef = useRef<HTMLDivElement | null>(null)
   const editSnapshotRef = useRef<DialogueEntry[]>([])
   const focusDialogueEntryRef = useRef<HTMLDivElement | null>(null)
+  const lineSelectorRefs = useRef<Array<HTMLInputElement | null>>([])
   const [time, setTime] = useState(0)
 
   const [isLineEditMode, setIsLineEditMode] = useState(false)
@@ -238,6 +252,17 @@ export function TranscriptionTab({
   const [selectedLineOriginalText, setSelectedLineOriginalText] = useState('')
   const [lineEditInProgress, setLineEditInProgress] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [lineSelectorFocus, setLineSelectorFocus] = useState<{
+    index: number
+  } | null>(null)
+
+  useEffect(() => {
+    if (!lineSelectorFocus) {
+      return
+    }
+
+    lineSelectorRefs.current[lineSelectorFocus.index]?.focus()
+  }, [lineSelectorFocus])
 
   const setError = useCallback(
     (error: string | null) => {
@@ -284,6 +309,11 @@ export function TranscriptionTab({
       onFocusLost()
     }
   }, [dialogueEntryIndexToFocus, onDialogueEntryFocusLost])
+
+  const transcriptDisplayName = getTranscriptDisplayName(
+    transcription.title,
+    recordings?.[0]?.created_datetime
+  )
 
   const hasRecordings = !!recordings && !!recordings.length
 
@@ -333,6 +363,7 @@ export function TranscriptionTab({
     if (selectedLineIndex == null) {
       return
     }
+    const editedLineIndex = selectedLineIndex
     setIsSaving(true)
     const newText =
       getValues(`entries.${selectedLineIndex}.text` as const) ?? ''
@@ -351,22 +382,22 @@ export function TranscriptionTab({
         title: 'Success',
         message: 'Line edit saved',
       })
-      setSelectedLineIndex(null)
-      setSelectedLineOriginalText('')
+      setSelectedLineOriginalText(newText)
       setLineEditInProgress(false)
       setError(null)
     } catch {
       setLineEditInProgress(false)
-      setSelectedLineIndex(null)
       setError('Failed to save line edit. Please try again.')
       // Error is handled in handleUpdateEntryText but a visual banner
       //isn't provided to relay to the user. Issue raised with the UCD team.
     } finally {
       setIsSaving(false)
+      setLineSelectorFocus({ index: editedLineIndex })
     }
   }
 
   const cancelLineEdit = () => {
+    const cancelledLineIndex = selectedLineIndex
     if (selectedLineIndex != null) {
       setValue(
         `entries.${selectedLineIndex}.text` as const,
@@ -374,11 +405,14 @@ export function TranscriptionTab({
         { shouldDirty: false }
       )
     }
-    setSelectedLineIndex(null)
     setSelectedLineOriginalText('')
     setLineEditInProgress(false)
     setError(null)
     clearBanner()
+    setSelectedLineIndex(null)
+    if (cancelledLineIndex != null) {
+      setLineSelectorFocus({ index: cancelledLineIndex })
+    }
   }
 
   const handleTextInput = useCallback(() => {
@@ -455,7 +489,7 @@ export function TranscriptionTab({
                 setBanner({
                   variant: 'success',
                   title: 'Success',
-                  message: `'${transcription.title}' copied to clipboard`,
+                  message: `'${transcriptDisplayName}' copied to clipboard`,
                 })
               }}
               disabled={isLineEditMode}
@@ -472,7 +506,7 @@ export function TranscriptionTab({
                   setBanner({
                     variant: 'success',
                     title: 'Success',
-                    message: 'Transcript downloaded',
+                    message: `'${transcriptDisplayName}' downloaded`,
                   })
                 }}
                 disabled={isLineEditMode}
@@ -591,6 +625,9 @@ export function TranscriptionTab({
                       checked={isSelectedForEdit}
                       onChange={() => selectLineForEdit(index)}
                       aria-label={`Select line ${index + 1} to edit`}
+                      ref={(element) => {
+                        lineSelectorRefs.current[index] = element
+                      }}
                       className="mt-1.5 shrink-0 cursor-pointer"
                     />
                   )}
@@ -606,10 +643,9 @@ export function TranscriptionTab({
                   <TranscriptionTextArea
                     control={control}
                     index={index}
-                    onSaveText={handleUpdateEntryText}
                     editing={isLineEditMode ? isSelectedForEdit : false}
-                    lineEditMode={isLineEditMode}
                     onTextInput={handleTextInput}
+                    speaker={entry.speaker}
                   />
                 </div>
               )
