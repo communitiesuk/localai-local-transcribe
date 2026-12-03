@@ -18,6 +18,7 @@ import {
   hrefWithParams,
   recordingSearchQueryFromSearchParams,
 } from '@/components/recent-meetings/search-recording-params'
+import { formatRecordedDateText } from '@/lib/utils'
 
 export const getPageNumbers = (
   currentPage: number,
@@ -92,6 +93,16 @@ export const PaginatedLabelledTranscriptions = () => {
       '—'
     )
 
+  const formatRecordingIdentifier = (
+    transcription: (typeof transcriptions)[number]
+  ) => {
+    if (transcription.client_name)
+      return `with name ${transcription.client_name}`
+    if (transcription.title) return `with subject label ${transcription.title}`
+    if (transcription.case_id) return `with case id ${transcription.case_id}`
+    return 'title unknown'
+  }
+
   return (
     <div>
       <GovukHeading as="h2" size="m">
@@ -164,6 +175,19 @@ export const PaginatedLabelledTranscriptions = () => {
                         href={`/transcriptions/${transcription.id}`}
                       >
                         View
+                        <span className={'govuk-visually-hidden'}>
+                          {' '}
+                          link to recording{' '}
+                          {formatRecordingIdentifier(transcription)}, recorded
+                          on{' '}
+                          {formatRecordedDateText(
+                            transcription.date_of_recording
+                          ) ??
+                            formatRecordedDateText(
+                              transcription.created_datetime
+                            ) ??
+                            'unknown date'}
+                        </span>
                       </Link>
                     </GovukTableCell>
                   </GovukTableRow>

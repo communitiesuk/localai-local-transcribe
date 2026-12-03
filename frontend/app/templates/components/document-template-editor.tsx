@@ -113,22 +113,22 @@ export const DocumentTemplateEditor = ({
         </h2>
 
         <GovukDetails summary="Useful tips" className="govuk-!-margin-bottom-4">
-          <p className="govuk-body">
+          <h3 className="govuk-body">
             Customise your template based on how you want your document to be
             presented.
-          </p>
-          <p className="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">
+          </h3>
+          <h3 className="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">
             Headings:
-          </p>
+          </h3>
           <ul className="govuk-list govuk-list--bullet">
             <li>
               write each heading how you want it to appear in the document
             </li>
             <li>headings are case sensitive</li>
           </ul>
-          <p className="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">
+          <h3 className="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">
             Placeholder text:
-          </p>
+          </h3>
           <ul className="govuk-list govuk-list--bullet">
             <li>
               state the information you&rsquo;d like to include, or questions
@@ -139,9 +139,9 @@ export const DocumentTemplateEditor = ({
               document
             </li>
           </ul>
-          <p className="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">
+          <h3 className="govuk-body govuk-!-font-weight-bold govuk-!-margin-bottom-1">
             Format instructions:
-          </p>
+          </h3>
           <ul className="govuk-list govuk-list--bullet govuk-!-margin-bottom-0">
             <li>
               state how you&rsquo;d like the information to be presented, for

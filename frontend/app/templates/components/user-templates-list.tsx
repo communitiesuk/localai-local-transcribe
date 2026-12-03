@@ -44,6 +44,10 @@ export const UserTemplatesList = () => {
             className="govuk-link govuk-link--no-visited-state"
           >
             Duplicate
+            <span className="govuk-visually-hidden">
+              {' '}
+              template: {template.name}
+            </span>
           </Link>
         )}
       />
@@ -70,6 +74,10 @@ export const UserTemplatesList = () => {
             className="govuk-link govuk-link--no-visited-state"
           >
             Edit
+            <span className="govuk-visually-hidden">
+              {' '}
+              template: {template.name}
+            </span>
           </Link>
         )}
       />
