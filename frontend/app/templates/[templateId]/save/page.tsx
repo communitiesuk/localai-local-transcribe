@@ -121,7 +121,9 @@ export default function SaveTemplatePage(props: {
           title="There is a problem"
           className="govuk-!-margin-bottom-6"
         >
-          Something went wrong saving the template. Please try again.
+          <p className="govuk-notification-banner__heading">
+            Something went wrong saving the template. Please try again.
+          </p>
         </GovukNotificationBanner>
       )}
 
