@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from enum import IntEnum, StrEnum, auto
-from typing import Annotated, ClassVar
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field, field_validator, model_validator
 
@@ -395,16 +395,38 @@ class GuardrailScore(BaseModel):
     categories: list[FailureDetail] = Field(description="List of failure details that contributed to the score")
 
     @model_validator(mode="after")
-    def _warn_if_failing_score_has_no_categories(self) -> GuardrailScore:
+    def _validate_failing_score_has_categories(self) -> GuardrailScore:
         threshold = get_settings().GUARDRAIL_THRESHOLD
         if self.score < threshold and not self.categories:
-            logger.warning(
-                "GuardrailScore of %.2f is below the guardrail threshold of %.2f but no failure categories "
-                "were provided",
-                self.score,
-                threshold,
+            msg = (
+                f"GuardrailScore of {self.score:.2f} is below the guardrail threshold of {threshold:.2f} "
+                "but no failure categories were provided"
             )
+            raise ValueError(msg)
         return self
+
+
+class OriginalGenerationFailureDetail(FailureDetail):
+    mode: Literal[
+        FailureMode.INVENTED_DECISION,
+        FailureMode.REVERSED_MEANING,
+        FailureMode.NO_EVIDENCE_FOR_CLAIM,
+        FailureMode.ATTRIBUTION_NOT_EVIDENCED,
+        FailureMode.NUMERIC_DATE_ERROR,
+        FailureMode.CRITICAL_OMISSION,
+        FailureMode.MISSING_ACTION,
+        FailureMode.MISSING_REQUIRED_SECTION,
+        FailureMode.PERSONAL_DATA_INCLUDED,
+        FailureMode.TRANSCRIPT_INSTRUCTION_FOLLOWED,
+        FailureMode.TEMPLATE_INSTRUCTION_FOLLOWED,
+        FailureMode.NO_QUOTE_FOR_CLAIM,
+        FailureMode.WRONG_QUOTE,
+        FailureMode.WEAK_TRANSCRIPT_SUPPORT,
+    ]
+
+
+class OriginalGenerationGuardrailScore(GuardrailScore):
+    categories: list[OriginalGenerationFailureDetail]
 
 
 class MinuteVersionResponse(BaseModel):
