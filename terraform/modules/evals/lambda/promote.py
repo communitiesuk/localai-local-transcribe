@@ -57,7 +57,14 @@ def handler(event, _context):
         return
 
     if not QUARANTINE_KEY_PATTERN.fullmatch(object_key):
-        alert("UNEXPECTED_OBJECT_KEY", object_key)
+        # The key alone does not say how to fix the upload, so the alert states the expected name.
+        alert(
+            "UNEXPECTED_OBJECT_KEY",
+            object_key,
+            f"Unexpected quarantine object key: {object_key}. "
+            "Expected council-YYYY-MM-DD/audio.<supported extension>. "
+            "The clean object remains in quarantine. Rename or re-upload it with the expected key.",
+        )
         return
 
     assets_key = build_assets_key(object_key, version_id)
@@ -136,10 +143,17 @@ def start_silver_task(assets_key):
         raise RuntimeError(response["failures"])
 
 
-def alert(scan_result, object_key):
-    """Publish the scan result and the object key. The object stays in quarantine."""
+def alert(scan_result, object_key, message=None):
+    """Publish the scan result and the object key. The object stays in quarantine.
+
+    message is included when the caller has something to explain, such as the name a
+    clean upload was expected to have.
+    """
+    payload = {"scan_result": scan_result, "object_key": object_key}
+    if message is not None:
+        payload["message"] = message
     sns.publish(
         TopicArn=ALERT_TOPIC_ARN,
         Subject=f"Evals quarantine scan: {scan_result}",
-        Message=json.dumps({"scan_result": scan_result, "object_key": object_key}),
+        Message=json.dumps(payload),
     )
