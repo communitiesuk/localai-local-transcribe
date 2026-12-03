@@ -2,10 +2,18 @@
 
 GuardDuty invokes this function once for each scanned object, through an EventBridge
 rule. The function does not download the audio. S3 copies it from quarantine to assets.
+
+Each recording gets a folder of its own in assets, so that everything stored for one
+recording can be found, or deleted, by its folder name. The recording is uploaded to
+quarantine as council-yyyy-MM-dd/audio.<extension> and is copied to assets as
+council-yyyy-MM-dd-<short id>/audio.<extension>. Files written for the recording later,
+such as its transcripts, are stored in the same folder.
 """
 
+import hashlib
 import json
 import os
+import re
 
 import boto3
 
@@ -23,13 +31,18 @@ SILVER_SUBNET_ID = os.environ["SILVER_SUBNET_ID"]
 SILVER_SECURITY_GROUP_ID = os.environ["SILVER_SECURITY_GROUP_ID"]
 SILVER_CONTAINER_NAME = os.environ["SILVER_CONTAINER_NAME"]
 
+# The only upload name accepted until the upload form exists and names objects itself.
+QUARANTINE_KEY_PATTERN = re.compile(r"council-\d{4}-\d{2}-\d{2}/audio\.[A-Za-z0-9]+")
+
 
 def handler(event, _context):
     """Copy a clean object to assets, or alert when the scan did not come back clean.
 
-    The object key and version come from the GuardDuty event. The silver transcript
-    task is started with that key, so it transcribes this recording and no other.
-    The quarantine version is deleted last. If the copy or the task start fails, the
+    The object key and version come from the GuardDuty event. The object is copied to a
+    folder of its own in assets. The silver transcript task is started with the key of
+    that copy, so it transcribes this recording and no other. A clean object whose key does
+    not match the expected upload name is left in quarantine and reported, because nothing
+    downstream could find it in assets. The quarantine version is deleted last. If the copy or the task start fails, the
     version is still in quarantine, so the automatic retry can repeat the whole
     sequence. Once the retries run out, the failure destination publishes an alert.
     """
@@ -39,17 +52,36 @@ def handler(event, _context):
     version_id = scanned_object["versionId"]
     scan_result = detail["scanResultDetails"]["scanResultStatus"]
 
-    if scan_result == "NO_THREATS_FOUND":
-        copy_to_assets(object_key, version_id)
-        start_silver_task(object_key)
-        delete_quarantine_version(object_key, version_id)
+    if scan_result != "NO_THREATS_FOUND":
+        alert(scan_result, object_key)
         return
 
-    alert(scan_result, object_key)
+    if not QUARANTINE_KEY_PATTERN.fullmatch(object_key):
+        alert("UNEXPECTED_OBJECT_KEY", object_key)
+        return
+
+    assets_key = build_assets_key(object_key, version_id)
+    copy_to_assets(object_key, assets_key, version_id)
+    start_silver_task(assets_key)
+    delete_quarantine_version(object_key, version_id)
 
 
-def copy_to_assets(object_key, version_id):
-    """Copy one quarantine version into assets, encrypted with the evals key.
+def build_assets_key(object_key, version_id):
+    """Return the key the recording is copied to, inside a folder made for this recording.
+
+    The short id is the first eight characters of a hash of the version id, so two
+    uploads from the same council on the same day get different folders. The same
+    version always gives the same folder. The automatic retry repeats the whole
+    sequence, so a random id would leave a second copy of the recording on each retry.
+    """
+    folder, file_name = object_key.split("/")
+    extension = file_name.rsplit(".", 1)[1]
+    short_id = hashlib.sha256(version_id.encode()).hexdigest()[:8]
+    return f"{folder}-{short_id}/audio.{extension}"
+
+
+def copy_to_assets(object_key, assets_key, version_id):
+    """Copy one quarantine version into assets under assets_key, encrypted with the evals key.
 
     The copy takes whatever tags the quarantine version has at that moment. GuardDuty
     may not have written its scan result tag yet, so nothing relies on that tag.
@@ -58,7 +90,7 @@ def copy_to_assets(object_key, version_id):
     """
     s3.copy_object(
         Bucket=ASSETS_BUCKET,
-        Key=object_key,
+        Key=assets_key,
         CopySource={"Bucket": QUARANTINE_BUCKET, "Key": object_key, "VersionId": version_id},
         ServerSideEncryption="aws:kms",
         SSEKMSKeyId=KMS_KEY_ARN,
@@ -74,8 +106,8 @@ def delete_quarantine_version(object_key, version_id):
     s3.delete_object(Bucket=QUARANTINE_BUCKET, Key=object_key, VersionId=version_id)
 
 
-def start_silver_task(object_key):
-    """Start the silver transcript task for this object key.
+def start_silver_task(assets_key):
+    """Start the silver transcript task for the recording at this key in assets.
 
     The task definition is created by AIILG-1305 under the family named in the
     environment. A response that lists failures means the task did not start.
@@ -95,7 +127,7 @@ def start_silver_task(object_key):
             "containerOverrides": [
                 {
                     "name": SILVER_CONTAINER_NAME,
-                    "environment": [{"name": "RECORDING_OBJECT_KEY", "value": object_key}],
+                    "environment": [{"name": "RECORDING_OBJECT_KEY", "value": assets_key}],
                 }
             ]
         },
