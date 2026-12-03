@@ -235,7 +235,7 @@ exclude = ["alembic/*", "tests/*", "terraform/*", "viewer/*", "documentation/*"]
 
 
 [[tool.mypy.overrides]]
-module = ["datasets.*", "dspy.*", "dspy", "ffmpeg.*", "orjson", "langchain_core.*", "soundfile.*"]
+module = ["datasets.*", "dspy.*", "dspy", "ffmpeg.*", "orjson", "langchain_core.*", "soundfile.*", "openpyxl.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
