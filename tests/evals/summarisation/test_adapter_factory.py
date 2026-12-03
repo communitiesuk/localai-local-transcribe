@@ -4,28 +4,67 @@ import asyncio
 
 import pytest
 
+from common.apim_auth import AzureClientSecretCredentialTokenProvider, AzureStaticTokenProvider
 from evals.summarisation.src.common.adapter_factory import build_azure_apim_adapter, build_bedrock_apim_adapter
 
 
 @pytest.mark.parametrize(
-    ("url", "api_version", "token", "key", "expected_error"),
+    ("url", "api_version", "key", "expected_error"),
     [
-        ("", "2024-01-01", "token", "key", "AZURE_APIM_URL is required"),
-        ("https://example.com", "", "token", "key", "AZURE_APIM_API_VERSION is required"),
-        ("https://example.com", "2024-01-01", "", "key", "AZURE_APIM_ACCESS_TOKEN is required"),
-        ("https://example.com", "2024-01-01", "token", "", "AZURE_APIM_SUBSCRIPTION_KEY is required"),
+        ("", "2024-01-01", "key", "AZURE_APIM_URL is required"),
+        ("https://example.com", "", "key", "AZURE_APIM_API_VERSION is required"),
+        ("https://example.com", "2024-01-01", "", "AZURE_APIM_SUBSCRIPTION_KEY is required"),
     ],
 )
-def test_build_azure_apim_adapter_raises_when_missing_env_var(
-    monkeypatch, url, api_version, token, key, expected_error
-):
+def test_build_azure_apim_adapter_raises_when_missing_env_var(monkeypatch, url, api_version, key, expected_error):
     monkeypatch.setenv("AZURE_APIM_URL", url)
     monkeypatch.setenv("AZURE_APIM_API_VERSION", api_version)
-    monkeypatch.setenv("AZURE_APIM_ACCESS_TOKEN", token)
+    monkeypatch.setenv("AZURE_APIM_AUTH_METHOD", "static_token")
+    monkeypatch.setenv("AZURE_APIM_ACCESS_TOKEN", "token")
     monkeypatch.setenv("AZURE_APIM_SUBSCRIPTION_KEY", key)
 
     with pytest.raises(ValueError, match=expected_error):
         build_azure_apim_adapter()
+
+
+def test_build_azure_apim_adapter_raises_when_static_token_missing(monkeypatch):
+    monkeypatch.setenv("AZURE_APIM_URL", "https://example.com")
+    monkeypatch.setenv("AZURE_APIM_API_VERSION", "2024-01-01")
+    monkeypatch.setenv("AZURE_APIM_AUTH_METHOD", "static_token")
+    monkeypatch.setenv("AZURE_APIM_ACCESS_TOKEN", "")
+    monkeypatch.setenv("AZURE_APIM_SUBSCRIPTION_KEY", "key")
+
+    with pytest.raises(ValueError, match="AZURE_APIM_ACCESS_TOKEN is required"):
+        build_azure_apim_adapter()
+
+
+def test_build_azure_apim_adapter_uses_client_secret_provider(monkeypatch):
+    """A task in AWS has no fixed access token, so the judge signs in with the client secret."""
+    monkeypatch.setenv("AZURE_APIM_URL", "https://api.example.com/openai/")
+    monkeypatch.setenv("AZURE_APIM_API_VERSION", "2024-02-15-preview")
+    monkeypatch.setenv("AZURE_APIM_AUTH_METHOD", "client_secret")
+    monkeypatch.setenv("AZURE_APIM_TENANT_ID", "tenant")
+    monkeypatch.setenv("AZURE_APIM_CLIENT_ID", "client")
+    monkeypatch.setenv("AZURE_APIM_CLIENT_SECRET", "secret")
+    monkeypatch.setenv("AZURE_APIM_SCOPE", "api://scope/.default")
+    monkeypatch.setenv("AZURE_APIM_ACCESS_TOKEN", "")
+    monkeypatch.setenv("AZURE_APIM_SUBSCRIPTION_KEY", "key")
+
+    adapter = build_azure_apim_adapter()
+
+    assert isinstance(adapter._token_provider, AzureClientSecretCredentialTokenProvider)  # noqa: SLF001
+
+
+def test_build_azure_apim_adapter_uses_static_provider(monkeypatch):
+    monkeypatch.setenv("AZURE_APIM_URL", "https://api.example.com/openai/")
+    monkeypatch.setenv("AZURE_APIM_API_VERSION", "2024-02-15-preview")
+    monkeypatch.setenv("AZURE_APIM_AUTH_METHOD", "static_token")
+    monkeypatch.setenv("AZURE_APIM_ACCESS_TOKEN", "test-access-token-123")
+    monkeypatch.setenv("AZURE_APIM_SUBSCRIPTION_KEY", "key")
+
+    adapter = build_azure_apim_adapter()
+
+    assert isinstance(adapter._token_provider, AzureStaticTokenProvider)  # noqa: SLF001
 
 
 def test_build_azure_apim_adapter_success(monkeypatch):
@@ -35,6 +74,7 @@ def test_build_azure_apim_adapter_success(monkeypatch):
 
     monkeypatch.setenv("AZURE_APIM_URL", base_url)
     monkeypatch.setenv("AZURE_APIM_API_VERSION", api_version)
+    monkeypatch.setenv("AZURE_APIM_AUTH_METHOD", "static_token")
     monkeypatch.setenv("AZURE_APIM_ACCESS_TOKEN", "test-access-token-123")
     monkeypatch.setenv("AZURE_APIM_SUBSCRIPTION_KEY", "test-subscription-key-456")
     monkeypatch.setenv("BEST_LLM_MODEL_NAME", model_name)
@@ -62,6 +102,7 @@ def test_build_azure_apim_adapter_judge_model_overrides_best_model(monkeypatch):
     """
     monkeypatch.setenv("AZURE_APIM_URL", "https://api.example.com/openai/")
     monkeypatch.setenv("AZURE_APIM_API_VERSION", "2024-02-15-preview")
+    monkeypatch.setenv("AZURE_APIM_AUTH_METHOD", "static_token")
     monkeypatch.setenv("AZURE_APIM_ACCESS_TOKEN", "test-access-token-123")
     monkeypatch.setenv("AZURE_APIM_SUBSCRIPTION_KEY", "test-subscription-key-456")
     monkeypatch.setenv("BEST_LLM_MODEL_NAME", "gpt-6-luna")
