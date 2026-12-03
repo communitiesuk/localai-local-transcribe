@@ -58,13 +58,14 @@ If you have access to a supported LLM and Transcription provider, you will need 
 
 ##### In `.env`
 
-- Transcription + LLM: `AZURE_APIM_URL`, `AZURE_APIM_API_VERSION`, `AZURE_APIM_ACCESS_TOKEN`, and `AZURE_APIM_SUBSCRIPTION_KEY`.
+- Transcription + LLM: `AZURE_APIM_URL`, `AZURE_APIM_API_VERSION`, `AZURE_APIM_AUTH_METHOD`, `AZURE_APIM_ACCESS_TOKEN`, and `AZURE_APIM_SUBSCRIPTION_KEY`.
 
 Note:
 
 - These APIM values can be found on the [Azure APIM Portal](https://portal.api.azc.test.communities.gov.uk/), including:
   - AZURE_APIM_URL in the format `https://{{host}}.gov.uk/{{product_name}}/`
   - AZURE_APIM_API_VERSION in the format `yyyy-mm-dd`
+- `AZURE_APIM_AUTH_METHOD` is `static_token` for local development, as in `.env.example`. The transcription, the LLM calls and the summarisation evals all read it. The deployed services set it to `client_secret` and fetch their own tokens.
 - The `AZURE_APIM_ACCESS_TOKEN` is short lived and so must be regenerated every 2 hours. Run `./get-apim-token.sh` from the project root to fetch a fresh token and update `.env` automatically.
 
 ##### In `common/settings.py`:
