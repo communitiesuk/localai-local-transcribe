@@ -42,21 +42,32 @@ export function isValidFQDN(domain: string): boolean {
   return isFQDN(domain)
 }
 
+const DATE_TIME_TEXT_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+  day: '2-digit',
+  month: 'long',
+  year: 'numeric',
+}
+
+const DATE_TIME_TEXT_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+}
+
+/**
+ * Shared formatting core for `formatCurrentDateTime` and
+ * `formatRecordedDateText`, so both produce date/time text using the same
+ * options.
+ */
+function formatDateTimeParts(date: Date) {
+  return {
+    date: date.toLocaleDateString('en-GB', DATE_TIME_TEXT_DATE_OPTIONS),
+    time: date.toLocaleTimeString('en-GB', DATE_TIME_TEXT_TIME_OPTIONS),
+  }
+}
+
 export function formatCurrentDateTime() {
-  const now = new Date()
-
-  const time = now.toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
-
-  const date = now.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  })
-
+  const { date, time } = formatDateTimeParts(new Date())
   return `${time} on ${date}`
 }
 
@@ -67,6 +78,20 @@ export function formatCurrentDateTime() {
  */
 export function formatDate(date: string): string {
   return new Date(date).toLocaleDateString('en-GB').replaceAll('/', '-')
+}
+
+/**
+ * Formats a date as a plain "dd Month yyyy hh:mm" string, suitable for
+ * visually-hidden accessible link labels where block elements (e.g.
+ * <div>/<br>) would be invalid nested content. Returns null when no date
+ * is provided.
+ */
+export function formatRecordedDateText(
+  date: string | null | undefined
+): string | null {
+  if (!date) return null
+  const { date: formattedDate, time } = formatDateTimeParts(new Date(date))
+  return `${formattedDate} ${time}`
 }
 
 function stripHtmlTags(html: string) {
