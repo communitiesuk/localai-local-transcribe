@@ -10,7 +10,7 @@ import { OFFLINE_RECORDINGS_ENABLED } from '@/lib/constants'
 
 export default function TranscriptionsPage() {
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <BannerNotification />
       <Suspense
         fallback={

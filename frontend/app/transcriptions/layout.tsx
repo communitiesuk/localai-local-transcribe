@@ -5,5 +5,9 @@ export default function TranscriptionsLayout({
 }: {
   children: ReactNode
 }) {
-  return <div className="p-6">{children}</div>
+  return (
+    <div className="govuk-!-padding-top-5 govuk-!-padding-bottom-5">
+      {children}
+    </div>
+  )
 }
