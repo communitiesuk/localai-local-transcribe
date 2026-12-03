@@ -1,6 +1,11 @@
 'use client'
 
-import { GovukButton, GovukFormGroup, GovukHint } from '@/components/govuk'
+import {
+  GovukButton,
+  GovukFileUpload,
+  GovukFormGroup,
+  GovukHint,
+} from '@/components/govuk'
 import { useStartTranscription } from '@/hooks/use-start-transcription'
 import { recordAnalyticsEvent } from '@/lib/analytics'
 import {
@@ -9,7 +14,6 @@ import {
   MAX_UPLOAD_FILE_SIZE_LABEL,
 } from '@/lib/constants'
 import * as Sentry from '@sentry/nextjs'
-import { cn } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import Dropzone, { type FileRejection } from 'react-dropzone'
@@ -96,41 +100,16 @@ export const AudioUploadForm = () => {
                 noClick
                 noKeyboard
               >
-                {({ getRootProps, getInputProps, open }) => (
-                  <div
+                {({ getRootProps, getInputProps, isDragActive, open }) => (
+                  <GovukFileUpload
                     {...getRootProps()}
-                    className={cn(
-                      'govuk-!-margin-bottom-4 border-2 border-[var(--govuk-border-colour)] p-6',
-                      file instanceof File
-                        ? 'border-solid bg-[var(--app-light-grey)]'
-                        : 'border-dashed'
-                    )}
+                    className="govuk-!-margin-bottom-4"
+                    fileName={file instanceof File ? file.name : undefined}
+                    isDragging={isDragActive}
+                    onChoose={open}
                   >
-                    <div
-                      className={cn(
-                        'govuk-body govuk-!-margin-bottom-3 px-4 py-3',
-                        file instanceof File
-                          ? 'bg-white'
-                          : 'bg-[var(--app-dropzone-highlight)]'
-                      )}
-                    >
-                      {file instanceof File ? file.name : 'No file chosen'}
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <GovukButton
-                        type="button"
-                        variant="secondary"
-                        className="govuk-!-margin-bottom-0"
-                        onClick={open}
-                      >
-                        Choose file
-                      </GovukButton>
-                      <span className="govuk-body govuk-!-margin-bottom-0">
-                        or drop file
-                      </span>
-                    </div>
                     <input {...getInputProps()} />
-                  </div>
+                  </GovukFileUpload>
                 )}
               </Dropzone>
             )}
