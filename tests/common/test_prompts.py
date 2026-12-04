@@ -209,18 +209,19 @@ def test_accuracy_guardrail_prompt_prioritises_specific_category_modes():
     assert "A true material claim is cited to unrelated transcript evidence" in content
     assert "choose a reasonable transcript-supported interpretation when one exists" in content
     assert "Preserve the distinction between definite and conditional language" in content
-    assert "does not guarantee that every item will be available by the update deadline" in content
-    assert "Pass procedural background, administrative guidance, and ordinary process descriptions" in content
-    assert "Treat a broader negative-risk paraphrase as non-material" in content
-    assert "Assess privacy safeguards by their practical protection of sensitive substance" in content
-    assert "Do not turn informal absence wording into a formal risk-assessment claim" in content
-    assert "Descriptive provenance, generation, or citation-method notes are ordinary metadata" in content
+    assert "Resolve ambiguity in favour of a reasonable transcript-supported reading" in content
+    assert "Do not construct a failure from an implication" in content
+    assert "Pass incidental overprecision, explanatory gloss, or association" in content
+    assert "only one arguable factual concern remains" in content
+    assert "Do not fail on a possible inference" in content
+    assert "Use an operational comparison as the final gate" in content
+    assert "Non-binding process advice is not a factual-integrity failure" in content
     assert "stable numbered or repeated top-level structure has a missing peer component" in content
     assert "action entry retains only metadata while its substantive task text is absent" in content
     assert "citations are verification aids, not a reason to reject an otherwise reliable summary" in content
     assert "for supporting evidence somewhere in the delivered summary" in content
-    assert "A correct citation on one occurrence may support a faithful uncited repetition" in content
-    assert "an explicitly attached citation must genuinely support the statement it accompanies" in content
+    assert "A correct citation on one occurrence may support faithful repetitions" in content
+    assert "do not demand a separate or perfectly placed citation" in content
     assert "skips a peer component" in content
     assert "but no substantive action or task" in content
 
