@@ -55,13 +55,15 @@ def test_rows_prefill_keys_and_timings_but_no_judgements(tmp_path: Path) -> None
     assert rows["segments"][1]["source_start_seconds"] == 60
 
 
-def test_unreadable_segment_metadata_is_skipped_not_fatal(tmp_path: Path) -> None:
+def test_unreadable_segment_metadata_still_gets_a_row(tmp_path: Path) -> None:
+    """Reconciliation rejects a draft segment with no Segments row, so the row must survive."""
     draft = _draft(tmp_path)
     (draft / "segments" / "segment_0001" / "metadata.json").write_text("{ not json", encoding="utf-8")
 
     rows = _annotation_rows(draft, "M001")
 
-    assert [row["segment_id"] for row in rows["segments"]] == ["segment_0000"]
+    assert [row["segment_id"] for row in rows["segments"]] == ["segment_0000", "segment_0001"]
+    assert rows["segments"][1]["source_start_seconds"] is None
 
 
 def test_a_run_writes_one_workbook_per_completed_draft(tmp_path: Path) -> None:
@@ -78,6 +80,20 @@ def test_a_run_writes_one_workbook_per_completed_draft(tmp_path: Path) -> None:
     headers = [cell.value for cell in worksheet[1]]
     assert headers[:2] == ["meeting_id", "segment_id"]
     assert worksheet["B2"].value == "segment_0000"
+
+
+def test_a_fresh_workbook_asserts_nothing_about_protected_characteristics(tmp_path: Path) -> None:
+    """A prefilled No would record an absence before an annotator had opened the file."""
+    _draft(tmp_path)
+    records = [MeetingMetadata.model_validate({**GENERATED, "status": "completed"})]
+
+    (path,) = _export_run_workbooks(tmp_path, records)
+
+    worksheet = load_workbook(path)["Segments"]
+    headers = [cell.value for cell in worksheet[1]]
+    reference_columns = [index for index, header in enumerate(headers, start=1) if header.startswith("reference_")]
+    assert len(reference_columns) == 8
+    assert all(worksheet.cell(row=2, column=index).value is None for index in reference_columns)
 
 
 def test_a_re_run_never_overwrites_an_annotated_workbook(tmp_path: Path) -> None:

@@ -1,6 +1,7 @@
 """Tests for the meeting metadata annotation workbook export, read and reconcile paths."""
 
 import json
+import logging
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -10,7 +11,7 @@ from openpyxl import load_workbook
 
 from evals.dataset_generation.silver_transcripts.src.workbook.export import export_workbook
 from evals.dataset_generation.silver_transcripts.src.workbook.read import WorkbookReadError, read_workbook
-from evals.dataset_generation.silver_transcripts.src.workbook.reconcile import reconcile_silver_transcript
+from evals.dataset_generation.silver_transcripts.src.workbook.reconcile import main, reconcile_silver_transcript
 from evals.dataset_generation.silver_transcripts.src.workbook.schema import (
     DEFAULT_SCHEMA_PATH,
     ENTITY_SHEETS,
@@ -54,6 +55,7 @@ SAMPLE: dict[str, Any] = {
             "recording_issues": "none",
             "recording_issues_other": None,
             "other_languages": [],
+            "protected_characteristics_assessed": True,
             "protected_characteristics_present": [],
         },
         {
@@ -66,6 +68,7 @@ SAMPLE: dict[str, Any] = {
             "recording_issues": "other",
             "recording_issues_other": "microphone clipping",
             "other_languages": ["pl", "ur"],
+            "protected_characteristics_assessed": True,
             "protected_characteristics_present": ["age", "disability"],
         },
     ],
@@ -74,6 +77,7 @@ SAMPLE: dict[str, Any] = {
 # Column letters on the Segments sheet, which follows schema property order.
 INTELLIGIBILITY_COLUMN = "E"
 SOURCE_START_COLUMN = "C"
+ASSESSED_COLUMN = "J"
 
 
 @pytest.fixture(scope="module")
@@ -149,8 +153,8 @@ def test_blank_template_has_one_sheet_per_entity_and_headers_only(schema: Workbo
 def test_export_adds_dropdowns_for_every_enum_column(populated_workbook: Path) -> None:
     worksheet = load_workbook(populated_workbook)["Segments"]
     list_validations = [dv for dv in worksheet.data_validations.dataValidation if dv.type == "list"]
-    # intelligibility, background noise, recording issues, plus the eight reference_* columns.
-    assert len(list_validations) == 11
+    # intelligibility, background noise, recording issues, the assessed flag, and eight reference_* columns.
+    assert len(list_validations) == 12
 
 
 def test_export_adds_range_checks_from_schema_bounds(populated_workbook: Path) -> None:
@@ -181,6 +185,20 @@ def test_blank_cells_round_trip_as_explicit_nulls(schema: WorkbookSchema, popula
     assert segment["intelligibility_difficulty"] is None
     assert segment["recording_issues_other"] == "microphone clipping"
     assert segment["protected_characteristics_present"] == ["age", "disability"]
+
+
+def test_a_row_with_no_assessed_flag_reads_as_unassessed_not_absent(
+    schema: WorkbookSchema, populated_workbook: Path
+) -> None:
+    """An annotator who skips a row must not have it recorded as a finding of absence."""
+    workbook = load_workbook(populated_workbook)
+    # SAMPLE's first segment is assessed with nothing found; clearing the flag means nobody looked.
+    workbook["Segments"][f"{ASSESSED_COLUMN}2"] = None
+    workbook.save(populated_workbook)
+
+    segment = read_workbook(schema, populated_workbook)["segments"][0]
+    assert segment["protected_characteristics_assessed"] is None
+    assert segment["protected_characteristics_present"] is None
 
 
 def test_invalid_enum_is_rejected_with_a_cell_reference(schema: WorkbookSchema, populated_workbook: Path) -> None:
@@ -386,6 +404,28 @@ def test_reconcile_warns_when_transcript_speakers_differ_from_the_sheet(
     assert "Speaker 3" in caplog.text
 
 
+def test_a_run_that_warned_ends_by_saying_how_many(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """Otherwise the end of a warned-over run looks just like a clean one."""
+    # SAMPLE claims three speakers but lists two, which warns without failing.
+    draft = _write_draft(tmp_path)
+
+    with caplog.at_level(logging.INFO):
+        assert main(["--draft", str(draft)]) == 0
+
+    assert "with 1 warning(s) above" in caplog.text
+
+
+def test_a_clean_run_says_nothing_about_warnings(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    agreed = {**SAMPLE, "meeting": {**SAMPLE["meeting"], "unique_speaker_count": None}}
+    draft = _write_draft(tmp_path, agreed)
+
+    with caplog.at_level(logging.INFO):
+        assert main(["--draft", str(draft)]) == 0
+
+    assert "Wrote gold-standard metadata" in caplog.text
+    assert "warning(s)" not in caplog.text
+
+
 def test_reconcile_rejects_a_workbook_segment_missing_from_the_draft(schema: WorkbookSchema, tmp_path: Path) -> None:
     draft = _write_draft(tmp_path)
     workbook = load_workbook(draft / "metadata_annotations.xlsx")
@@ -401,8 +441,10 @@ def test_reconcile_rejects_a_draft_segment_missing_from_the_workbook(schema: Wor
     """Without this the row is built from pipeline metadata alone and has no segment_id."""
     draft = _write_draft(tmp_path)
     workbook = load_workbook(draft / "metadata_annotations.xlsx")
-    for letter in "ABCDEFGHIJKLMNOPQ":
-        workbook["Segments"][f"{letter}3"] = None
+    # Blank every column, or the row is read as a partly filled one and fails on its missing keys.
+    # Assigned through .value because cell(value=None) leaves the existing contents alone.
+    for index in range(1, len(schema.columns("Segments")) + 1):
+        workbook["Segments"].cell(row=3, column=index).value = None
     workbook.save(draft / "metadata_annotations.xlsx")
 
     with pytest.raises(WorkbookReadError, match="no Segments row for segment_0001"):
