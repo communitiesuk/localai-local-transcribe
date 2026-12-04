@@ -108,7 +108,7 @@ export const AudioUploadForm = () => {
                     isDragging={isDragActive}
                     onChoose={open}
                   >
-                    <input {...getInputProps()} />
+                    <input {...getInputProps()} hidden />
                   </GovukFileUpload>
                 )}
               </Dropzone>
