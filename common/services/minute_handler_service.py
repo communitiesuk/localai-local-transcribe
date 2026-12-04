@@ -445,22 +445,21 @@ class MinuteHandlerService:
         edit_instructions: str | None = None,
     ) -> GuardrailScore:
         chatbot = create_default_chatbot(FastOrBestLLM.FAST)
-        response_format = GuardrailScore if action == GuardrailAction.AI_EDIT else OriginalGenerationGuardrailScore
-        score = await chatbot.structured_chat(
-            messages=get_accuracy_check_messages(
-                minute,
-                transcript,
-                settings.GUARDRAIL_THRESHOLD,
-                citation_quality_applicable=citation_quality_applicable,
-                action=action,
-                edit_instructions=edit_instructions,
-            ),
-            response_format=response_format,
+        messages = get_accuracy_check_messages(
+            minute,
+            transcript,
+            settings.GUARDRAIL_THRESHOLD,
+            citation_quality_applicable=citation_quality_applicable,
+            action=action,
+            edit_instructions=edit_instructions,
         )
+        score: GuardrailScore | OriginalGenerationGuardrailScore
+        if action == GuardrailAction.AI_EDIT:
+            score = await chatbot.structured_chat(messages=messages, response_format=GuardrailScore)
+        else:
+            score = await chatbot.structured_chat(messages=messages, response_format=OriginalGenerationGuardrailScore)
         return GuardrailScore(
             score=score.score,
             reasoning=score.reasoning,
-            categories=[
-                FailureDetail(mode=detail.mode, explanation=detail.explanation) for detail in score.categories
-            ],
+            categories=[FailureDetail(mode=detail.mode, explanation=detail.explanation) for detail in score.categories],
         )

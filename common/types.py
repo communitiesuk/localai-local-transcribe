@@ -425,8 +425,23 @@ class OriginalGenerationFailureDetail(FailureDetail):
     ]
 
 
-class OriginalGenerationGuardrailScore(GuardrailScore):
-    categories: list[OriginalGenerationFailureDetail]
+class OriginalGenerationGuardrailScore(BaseModel):
+    score: float = Field(description="Confidence score between 0.0 and 1.0")
+    reasoning: str = Field(description="Reasoning for the score")
+    categories: list[OriginalGenerationFailureDetail] = Field(
+        description="List of failure details that contributed to the score"
+    )
+
+    @model_validator(mode="after")
+    def _validate_failing_score_has_categories(self) -> OriginalGenerationGuardrailScore:
+        threshold = get_settings().GUARDRAIL_THRESHOLD
+        if self.score < threshold and not self.categories:
+            msg = (
+                f"OriginalGenerationGuardrailScore of {self.score:.2f} is below the guardrail threshold of "
+                f"{threshold:.2f} but no failure categories were provided"
+            )
+            raise ValueError(msg)
+        return self
 
 
 class MinuteVersionResponse(BaseModel):
