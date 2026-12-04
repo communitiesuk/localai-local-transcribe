@@ -124,6 +124,21 @@ data "aws_iam_policy_document" "silver_task" {
     resources = ["${local.assets_bucket_arn}/*"]
   }
 
+  # Lets the task check whether a recording already has a draft folder before it starts.
+  # Without this permission S3 answers "access denied" for a missing key as well as for a
+  # forbidden one, so the check could not tell the two apart. Only listing inside a draft
+  # folder is allowed, and no recording folder or file name can be listed.
+  statement {
+    sid       = "CheckForExistingDraft"
+    actions   = ["s3:ListBucket"]
+    resources = [local.assets_bucket_arn]
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["*/draft/"]
+    }
+  }
+
   statement {
     sid = "UseEvalsKeyForAssets"
     actions = [
