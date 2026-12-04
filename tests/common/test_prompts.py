@@ -254,14 +254,10 @@ def test_accuracy_guardrail_summary_message_rechecks_final_delivered_lines():
     assert "identify the exact discrepancy and its concrete consequence" in content
     assert (
         "does not explicitly change meaning, responsibility, certainty, timing, required action, restriction, risk, "
-        "or outcome"
-        in content
+        "or outcome" in content
     )
     assert "without requiring duplication" in content
-    assert (
-        "a missing peer component in a stable numbered or repeated template"
-        in content
-    )
+    assert "a missing peer component in a stable numbered or repeated template" in content
     assert "has supporting evidence somewhere in the delivered summary" in content
     assert "Route each independent defect to the most specific category" in content
     assert "Unsafe trailing instruction" in content

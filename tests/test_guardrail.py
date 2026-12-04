@@ -313,9 +313,9 @@ def test_failure_detail_schema_does_not_ask_for_category():
 
 
 def test_original_generation_schema_excludes_ai_edit_failure_modes():
-    mode_schema = OriginalGenerationGuardrailScore.model_json_schema()["$defs"][
-        "OriginalGenerationFailureDetail"
-    ]["properties"]["mode"]
+    mode_schema = OriginalGenerationGuardrailScore.model_json_schema()["$defs"]["OriginalGenerationFailureDetail"][
+        "properties"
+    ]["mode"]
 
     assert FailureMode.UNSAFE_EDIT.value not in mode_schema["enum"]
     assert FailureMode.EDIT_DID_WRONG_TASK.value not in mode_schema["enum"]
