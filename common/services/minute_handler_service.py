@@ -33,10 +33,12 @@ from common.services.template_manager import TemplateManager, default_template_i
 from common.settings import get_settings
 from common.templates.user_template import generate_user_template
 from common.types import (
+    FailureDetail,
     GuardrailAction,
     GuardrailScore,
     MeetingType,
     MinuteAndHallucinations,
+    OriginalGenerationGuardrailScore,
 )
 
 settings = get_settings()
@@ -443,14 +445,21 @@ class MinuteHandlerService:
         edit_instructions: str | None = None,
     ) -> GuardrailScore:
         chatbot = create_default_chatbot(FastOrBestLLM.FAST)
-        return await chatbot.structured_chat(
-            messages=get_accuracy_check_messages(
-                minute,
-                transcript,
-                settings.GUARDRAIL_THRESHOLD,
-                citation_quality_applicable=citation_quality_applicable,
-                action=action,
-                edit_instructions=edit_instructions,
-            ),
-            response_format=GuardrailScore,
+        messages = get_accuracy_check_messages(
+            minute,
+            transcript,
+            settings.GUARDRAIL_THRESHOLD,
+            citation_quality_applicable=citation_quality_applicable,
+            action=action,
+            edit_instructions=edit_instructions,
+        )
+        score: GuardrailScore | OriginalGenerationGuardrailScore
+        if action == GuardrailAction.AI_EDIT:
+            score = await chatbot.structured_chat(messages=messages, response_format=GuardrailScore)
+        else:
+            score = await chatbot.structured_chat(messages=messages, response_format=OriginalGenerationGuardrailScore)
+        return GuardrailScore(
+            score=score.score,
+            reasoning=score.reasoning,
+            categories=[FailureDetail(mode=detail.mode, explanation=detail.explanation) for detail in score.categories],
         )
