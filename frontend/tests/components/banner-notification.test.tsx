@@ -65,6 +65,25 @@ describe('<BannerNotification />', () => {
     })
   })
 
+  it('renders the message and its link inside the notification banner heading', () => {
+    useBannerStore.getState().setBanner({
+      variant: 'success',
+      title: 'Success',
+      message: 'Recording saved - ',
+      link: { text: 'click to view', href: '/transcriptions/1' },
+    })
+
+    const { container } = render(<BannerNotification />)
+
+    const heading = container.querySelector(
+      '.govuk-notification-banner__heading'
+    )
+    expect(heading).toHaveTextContent('Recording saved - click to view')
+    expect(screen.getByRole('link', { name: 'click to view' })).toHaveClass(
+      'govuk-notification-banner__link'
+    )
+  })
+
   it('clears a displayed banner when navigating to a route without a banner notification', async () => {
     useBannerStore.getState().setBanner({
       variant: 'success',
