@@ -3,7 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import DeleteTranscriptionPage from '@/app/transcriptions/[transcriptionId]/delete/page'
+import DeleteTranscriptionPageClient from '@/app/transcriptions/[transcriptionId]/delete/delete-transcription-page-client'
 import TranscriptionLayout from '@/app/transcriptions/[transcriptionId]/layout'
 import { useBannerStore } from '@/stores/use-banner-store'
 
@@ -60,9 +60,7 @@ describe('<DeleteTranscriptionPage />', () => {
     act(async () =>
       render(
         <TranscriptionLayout>
-          <DeleteTranscriptionPage
-            params={Promise.resolve({ transcriptionId: 'transcription-1' })}
-          />
+          <DeleteTranscriptionPageClient transcriptionId="transcription-1" />
         </TranscriptionLayout>
       )
     )

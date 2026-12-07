@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { useQuery } from '@tanstack/react-query'
 import { ReactNode, startTransition, useEffect, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import NewTemplatePage from '@/app/templates/new/page'
-import DiscardTemplatePage from '@/app/templates/new/discard/page'
+import NewTemplatePageClient from '@/app/templates/new/new-template-client'
+import DiscardTemplatePageClient from '@/app/templates/new/discard/discard-template-page-client'
 import { ServiceNav } from '@/components/layout/service-nav'
 import { LockNavigationProvider } from '@/hooks/use-lock-navigation-context'
 import { useTemplateCreateStore } from '@/stores/use-template-create-store'
@@ -82,8 +82,8 @@ const TestApp = () => {
   return (
     <LockNavigationProvider>
       <ServiceNav />
-      {pathname === NEW_PATH && <NewTemplatePage />}
-      {pathname === DISCARD_PATH && <DiscardTemplatePage />}
+      {pathname === NEW_PATH && <NewTemplatePageClient />}
+      {pathname === DISCARD_PATH && <DiscardTemplatePageClient />}
     </LockNavigationProvider>
   )
 }
