@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { useLockNavigation } from '@/hooks/use-lock-navigation-context'
+import { useErrorPageTitle } from '@/hooks/use-error-page-title'
 
 const EMPTY_TEMPLATE: TemplateData = {
   name: '',
@@ -32,6 +33,10 @@ export default function NewTemplatePageClient() {
   const form = useForm<TemplateData>({
     defaultValues: EMPTY_TEMPLATE,
   })
+
+  const hasValidationErrors =
+    form.formState.isSubmitted && Object.keys(form.formState.errors).length > 0
+  useErrorPageTitle(hasValidationErrors)
 
   // Re-hydrate input stashed before the confirmation interstitial, so
   // cancelling it returns here with everything intact.
