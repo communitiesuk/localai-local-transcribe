@@ -6,8 +6,8 @@
     }
   },
   "values": {
-    "offline_recordings": {
-      "enabled": false
+    "disable_offline_recordings": {
+      "enabled": true
     }
   },
   "version": "1"

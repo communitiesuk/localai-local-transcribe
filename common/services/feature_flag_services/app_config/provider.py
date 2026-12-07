@@ -2,11 +2,10 @@
 
 In deployed environments, reads via the appconfig-agent ECS sidecar, which polls AppConfig and
 serves the latest configuration locally - matching the AWS.AppConfig.FeatureFlags JSON shape
-(see terraform/modules/app_config/feature_flags.json).
+(see terraform/modules/app_config/feature_flags).
 
-Locally, reads the feature_flags.json file straight off disk instead - no sidecar, AWS
-credentials, or APP_CONFIG_* settings are needed. This reflects the local working copy of the
-file rather than whatever is actually deployed.
+Locally, reads the DEFAULT_FEATURE_FLAGS_FILE - feature_flags_local.json - file straight from disk instead. This reflects the local working copy of the
+file rather than whatever is actually deployed. 
 """
 
 from __future__ import annotations

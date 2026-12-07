@@ -6,7 +6,7 @@ import { PhaseBanner } from '@/components/layout/phase-banner'
 import { PlausibleInit } from '@/components/layout/plausible-init'
 import { RouteWatcher } from '@/components/route-watcher'
 import { LockNavigationProvider } from '@/hooks/use-lock-navigation-context'
-import { OFFLINE_RECORDINGS_ENABLED } from '@/lib/constants'
+import { getServerFeatureFlag } from '@/lib/feature-flags'
 import { TanstackQueryProvider } from '@/providers/TanstackQueryProvider'
 import { RecordingDbProvider } from '@/providers/transcription-db-provider'
 import type { Metadata } from 'next'
@@ -22,11 +22,16 @@ export const metadata: Metadata = {
   description: 'Summaries and transcriptions',
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const disableOfflineRecordings = await getServerFeatureFlag(
+    'disable_offline_recordings'
+  )
+  const offlineRecordingsEnabled = !disableOfflineRecordings
+
   const appContent = (
     <div className="govuk-modal-dialogue-inert-container">
       <Header />
@@ -62,7 +67,7 @@ export default function RootLayout({
         <TanstackQueryProvider>
           <LockNavigationProvider>
             <RouteWatcher />
-            {OFFLINE_RECORDINGS_ENABLED ? (
+            {offlineRecordingsEnabled ? (
               <RecordingDbProvider>{appContent}</RecordingDbProvider>
             ) : (
               appContent
