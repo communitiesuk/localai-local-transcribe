@@ -14,6 +14,7 @@ import { Loader2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { FormProvider, useForm, useFormContext } from 'react-hook-form'
 import { useLockNavigation } from '@/hooks/use-lock-navigation-context'
+import { useErrorPageTitle } from '@/hooks/use-error-page-title'
 
 export default function EditTemplatePageClient({
   templateId,
@@ -81,6 +82,10 @@ const TemplateEditorForm = ({
   const form = useForm<TemplateData>({
     defaultValues: defaultValues,
   })
+
+  const hasValidationErrors =
+    form.formState.isSubmitted && Object.keys(form.formState.errors).length > 0
+  useErrorPageTitle(hasValidationErrors)
 
   // Re-hydrate any unsaved edits that were stashed prior to a confirmation
   // interstitial, so cancelling one returns here with all edits preserved.
