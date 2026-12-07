@@ -1,8 +1,5 @@
 [project]
-name = "minute"
-authors = [
-    { name = "i.AI", email = "i-dot-ai-enquiries@cabinetoffice.gov.uk"}
-]
+name = "local-transcribe"
 license = "MIT"
 readme = "README.md"
 version = "2.0.0"
