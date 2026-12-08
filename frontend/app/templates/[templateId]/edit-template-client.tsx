@@ -83,8 +83,7 @@ const TemplateEditorForm = ({
     defaultValues: defaultValues,
   })
 
-  const hasValidationErrors =
-    form.formState.isSubmitted && Object.keys(form.formState.errors).length > 0
+  const hasValidationErrors = Object.keys(form.formState.errors).length > 0
   useErrorPageTitle(hasValidationErrors)
 
   // Re-hydrate any unsaved edits that were stashed prior to a confirmation

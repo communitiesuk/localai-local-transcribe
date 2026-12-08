@@ -34,8 +34,7 @@ export default function NewTemplatePageClient() {
     defaultValues: EMPTY_TEMPLATE,
   })
 
-  const hasValidationErrors =
-    form.formState.isSubmitted && Object.keys(form.formState.errors).length > 0
+  const hasValidationErrors = Object.keys(form.formState.errors).length > 0
   useErrorPageTitle(hasValidationErrors)
 
   // Re-hydrate input stashed before the confirmation interstitial, so
