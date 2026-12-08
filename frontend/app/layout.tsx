@@ -29,6 +29,14 @@ export default function RootLayout({
 }>) {
   const appContent = (
     <div className="govuk-modal-dialogue-inert-container">
+      <a
+        href="#main-content"
+        className="govuk-skip-link"
+        data-module="govuk-skip-link"
+      >
+        Skip to main content
+      </a>
+
       <Header />
       <ServiceNav />
       <div className="govuk-width-container">
@@ -51,14 +59,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`govuk-template ${inter.className}`}>
       <body className="govuk-template__body js-enabled govuk-frontend-supported">
-        <a
-          href="#main-content"
-          className="govuk-skip-link"
-          data-module="govuk-skip-link"
-        >
-          Skip to main content
-        </a>
-
         <TanstackQueryProvider>
           <LockNavigationProvider>
             <RouteWatcher />
