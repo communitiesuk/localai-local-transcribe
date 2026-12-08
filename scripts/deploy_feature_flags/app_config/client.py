@@ -63,6 +63,7 @@ def start_deployment(
     configuration_profile_id: str,
     deployment_strategy_id: str,
     configuration_version: int,
+    kms_key_identifier: str,
 ) -> str:
     response = client.start_deployment(
         ApplicationId=application_id,
@@ -70,5 +71,6 @@ def start_deployment(
         ConfigurationProfileId=configuration_profile_id,
         DeploymentStrategyId=deployment_strategy_id,
         ConfigurationVersion=str(configuration_version),
+        KmsKeyIdentifier=kms_key_identifier,
     )
     return str(response["DeploymentNumber"])
