@@ -5,8 +5,11 @@ import httpx
 from fastapi import APIRouter, HTTPException, status
 
 from backend.api.dependencies import PendingTouUserDep
-from common.services.feature_flag_services import ProviderNotConfiguredError, get_feature_flags_client
-from common.settings import get_settings
+from backend.api.feature_flags.client import (
+    FeatureFlagsNotConfiguredError,
+    get_feature_flag_enabled,
+    get_feature_flags_config,
+)
 from common.types import FeatureFlagResponse
 
 logger = logging.getLogger(__name__)
@@ -14,13 +17,11 @@ feature_flags_router = APIRouter(tags=["Feature flags"])
 
 
 @feature_flags_router.get("/feature-flags")
-async def get_feature_flags(_user: PendingTouUserDep) -> Any:
+async def get_feature_flags(user: PendingTouUserDep) -> Any:  # noqa: ARG001
     """Return the full AppConfig feature flags configuration document."""
-    settings = get_settings()
-    client = get_feature_flags_client(settings.FEATURE_FLAG_PROVIDER_NAME)
     try:
-        return await client.get_all_flags()
-    except ProviderNotConfiguredError as exc:
+        return await get_feature_flags_config()
+    except FeatureFlagsNotConfiguredError as exc:
         logger.error("Feature flags not configured: %s", exc)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     except httpx.HTTPError:
@@ -34,14 +35,12 @@ async def get_feature_flags(_user: PendingTouUserDep) -> Any:
 @feature_flags_router.get("/feature-flags/{flag_name}")
 async def get_feature_flag(
     flag_name: str,
-    _user: PendingTouUserDep,
+    user: PendingTouUserDep,  # noqa: ARG001
 ) -> FeatureFlagResponse:
     """Return whether the named feature flag is enabled."""
-    settings = get_settings()
-    client = get_feature_flags_client(settings.FEATURE_FLAG_PROVIDER_NAME)
     try:
-        enabled = await client.get_boolean(flag_name)
-    except ProviderNotConfiguredError as exc:
+        enabled = await get_feature_flag_enabled(flag_name)
+    except FeatureFlagsNotConfiguredError as exc:
         logger.error("Feature flags not configured: %s", exc)
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     except httpx.HTTPError:
