@@ -11,7 +11,7 @@ type Props = {
 
 async function getTranscription(
   transcriptionId: string
-): Promise<TranscriptionGetResponse> {
+): Promise<TranscriptionGetResponse | null> {
   const token = (await headers()).get('x-amzn-oidc-data')
 
   const response = await fetch(
@@ -20,6 +20,10 @@ async function getTranscription(
       headers: token ? { 'x-amzn-oidc-data': token } : undefined,
     }
   )
+
+  if (response.status === 404 || response.status === 422) {
+    return null
+  }
 
   if (!response.ok) {
     throw new Error(`Failed to get transcription: ${response.status}`)
@@ -31,6 +35,9 @@ async function getTranscription(
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { transcriptionId } = await params
   const transcription = await getTranscription(transcriptionId)
+  if (!transcription) {
+    return { title: 'Recording' }
+  }
 
   const date = transcription.date_of_recording ?? transcription.created_datetime
 
