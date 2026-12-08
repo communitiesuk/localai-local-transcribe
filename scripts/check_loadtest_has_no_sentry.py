@@ -1,5 +1,4 @@
-"""Fails if the loadtest environment could be given anything belonging to Sentry.
-"""
+"""Fails if the loadtest environment could be given anything belonging to Sentry."""
 
 import re
 import sys
