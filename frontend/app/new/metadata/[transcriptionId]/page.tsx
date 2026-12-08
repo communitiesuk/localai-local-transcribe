@@ -12,7 +12,5 @@ export const metadata: Metadata = {
 export default async function AddRecordingMetadataPage({ params }: Props) {
   const { transcriptionId } = await params
 
-  return (
-    <AddRecordingMetadataPageClient transcriptionId={transcriptionId} />
-  )
+  return <AddRecordingMetadataPageClient transcriptionId={transcriptionId} />
 }
