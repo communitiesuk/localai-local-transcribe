@@ -3,7 +3,7 @@ import { AudioUploadForm } from '@/components/audio/AudioUploadForm'
 import { GovukBackLink } from '@/components/govuk'
 
 export const metadata: Metadata = {
-  title: 'Uplaod a file',
+  title: 'Upload a file',
 }
 
 export default function Upload() {

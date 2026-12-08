@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Not found',
+  title: 'Page not found',
 }
 
 export default function NotFound() {

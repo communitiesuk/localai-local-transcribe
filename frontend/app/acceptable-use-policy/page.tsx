@@ -7,7 +7,7 @@ import {
 } from '@/components/govuk'
 
 export const metadata: Metadata = {
-  title: 'Acceptale use policy',
+  title: 'Acceptable use policy',
 }
 
 export default function SupportPage() {
