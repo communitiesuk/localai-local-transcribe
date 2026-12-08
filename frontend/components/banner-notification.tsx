@@ -65,12 +65,17 @@ export function BannerNotification() {
   return (
     <div ref={bannerRef}>
       <GovukNotificationBanner title={banner.title} variant={banner.variant}>
-        {banner.message}
-        {banner.link && (
-          <a href={banner.link.href} className="govuk-link">
-            {banner.link.text}
-          </a>
-        )}
+        <p className="govuk-notification-banner__heading">
+          {banner.message}
+          {banner.link && (
+            <a
+              href={banner.link.href}
+              className="govuk-notification-banner__link"
+            >
+              {banner.link.text}
+            </a>
+          )}
+        </p>
       </GovukNotificationBanner>
     </div>
   )

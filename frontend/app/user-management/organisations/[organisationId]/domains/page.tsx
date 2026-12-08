@@ -166,10 +166,12 @@ export default function EditApprovedDomainsPage(props: {
       </h2>
       {hasConflict && (
         <GovukNotificationBanner variant="important" title="Important">
-          Someone else updated the approved domains for this organisation after
-          this page was loaded, so your changes were not saved. The list below
-          has been refreshed with the latest domains - please check it and try
-          again.
+          <p className="govuk-notification-banner__heading">
+            Someone else updated the approved domains for this organisation
+            after this page was loaded, so your changes were not saved. The list
+            below has been refreshed with the latest domains - please check it
+            and try again.
+          </p>
         </GovukNotificationBanner>
       )}
       <EditDomainsForm
