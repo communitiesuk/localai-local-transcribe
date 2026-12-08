@@ -223,7 +223,7 @@ function RolesForm({ user }: { user: GetUserResponse }) {
     >
       {submitError && (
         <GovukNotificationBanner title="There is a problem" variant="important">
-          {submitError}
+          <p className="govuk-notification-banner__heading">{submitError}</p>
         </GovukNotificationBanner>
       )}
 

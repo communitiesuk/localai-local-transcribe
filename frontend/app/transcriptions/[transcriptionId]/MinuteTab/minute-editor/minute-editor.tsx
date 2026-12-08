@@ -366,7 +366,9 @@ export function MinuteEditor({
           title="There is a problem"
           className="govuk-!-margin-bottom-2"
         >
-          There has been an error loading this document.
+          <p className="govuk-notification-banner__heading">
+            There has been an error loading this document.
+          </p>
         </GovukNotificationBanner>
         <GovukButton variant="secondary" onClick={() => refetch()}>
           Retry

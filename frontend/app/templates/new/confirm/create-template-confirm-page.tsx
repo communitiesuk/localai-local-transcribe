@@ -104,7 +104,9 @@ export default function CreateTemplateConfirmPageClient() {
           title="There is a problem"
           className="govuk-!-margin-bottom-6"
         >
-          Something went wrong creating the template. Please try again.
+          <p className="govuk-notification-banner__heading">
+            Something went wrong creating the template. Please try again.
+          </p>
         </GovukNotificationBanner>
       )}
       <ConfirmationInterstitial
