@@ -65,6 +65,17 @@ describe('<AudioUploadForm />', () => {
     ).toBeInTheDocument()
   })
 
+  it('names the choose file control from the label on the field', () => {
+    render(<AudioUploadForm />)
+
+    expect(
+      screen.getByLabelText('Upload a file', { selector: 'input' })
+    ).toHaveAttribute('type', 'file')
+    expect(
+      screen.getByRole('button', { name: /^Upload a file/ })
+    ).toBeInTheDocument()
+  })
+
   const dropFile = (file: File) => {
     const dropzone = document.querySelector(
       '.govuk-file-upload-wrapper'
