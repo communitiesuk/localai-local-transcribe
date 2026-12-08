@@ -6,25 +6,13 @@ import {
 } from '@/lib/client/@tanstack/react-query.gen'
 import { useQuery } from '@tanstack/react-query'
 
-export type UseFeatureFlagResult = {
-  enabled: boolean
-  isLoading: boolean
-  isError: boolean
-}
-
-export type UseFeatureFlagsResult = {
-  data: unknown
-  isLoading: boolean
-  isError: boolean
-}
-
 /**
  * Whether `flagName` is enabled.
  *
  * Fails closed: if the request errors (e.g. provider not configured, appconfig-agent
  * unreachable), `enabled` is `false` rather than surfacing the error to the caller.
  */
-export const useFeatureFlag = (flagName: string): UseFeatureFlagResult => {
+export const useFeatureFlag = (flagName: string) => {
   const query = useQuery(
     getFeatureFlagFeatureFlagsFlagNameGetOptions({
       path: { flag_name: flagName },
@@ -42,7 +30,7 @@ export const useFeatureFlag = (flagName: string): UseFeatureFlagResult => {
  * The full feature flags configuration document.
  * Most components should prefer `useFeatureFlag`.
  */
-export const useFeatureFlags = (): UseFeatureFlagsResult => {
+export const useFeatureFlags = () => {
   const query = useQuery(getFeatureFlagsFeatureFlagsGetOptions())
 
   return {

@@ -1,11 +1,6 @@
 import { GovukBody, GovukHeading } from '@/components/govuk'
-import { getServerFeatureFlag } from '@/lib/feature-flags'
 
-export default async function SupportPage() {
-  const disableOfflineRecordings = await getServerFeatureFlag(
-    'disable_offline_recordings'
-  )
-
+export default function SupportPage() {
   return (
     <div className="govuk-grid-row">
       <div className="govuk-grid-column-full">
@@ -26,15 +21,8 @@ export default async function SupportPage() {
         </GovukBody>
 
         <GovukBody size="l" className="govuk-!-margin-bottom-0">
-          Someone from the{' '}
-          <span
-            className={
-              !disableOfflineRecordings ? 'govuk-!-font-weight-bold' : ''
-            }
-          >
-            Local Transcribe team
-          </span>{' '}
-          will respond within 5 working days.
+          Someone from the Local Transcribe team will respond within 5 working
+          days.
         </GovukBody>
       </div>
     </div>

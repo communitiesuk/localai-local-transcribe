@@ -12,8 +12,8 @@ from typing import Any
 class ResolutionReason(StrEnum):
     """Why a flag resolved to the value it did."""
 
-    STATIC = "STATIC"  # same value regardless of context
-    ERROR = "ERROR"  # resolution failed;
+    STATIC = "STATIC"  # same value regardless of evaluation context
+    ERROR = "ERROR"  # resolution failed; value is the caller-supplied default
     DISABLED = "DISABLED"  # flag exists but is explicitly disabled
 
 
