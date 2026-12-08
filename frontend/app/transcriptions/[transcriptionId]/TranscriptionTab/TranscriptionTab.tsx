@@ -582,7 +582,7 @@ export function TranscriptionTab({
               const isDialogueEntryToFocus = dialogueEntryIndexToFocus === index
 
               return (
-                <fieldset>
+                <fieldset key={field.id} className="govuk-fieldset">
                   <legend className="govuk-visually-hidden">
                     Select transcript line to edit
                   </legend>
