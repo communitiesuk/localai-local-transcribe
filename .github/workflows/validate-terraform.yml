@@ -27,17 +27,14 @@ jobs:
     with:
       environment: production
 
-  # No plan-loadtest job: loadtest's plan role is only assumable from development by
-  # workflow_dispatch, and a reviewer-gated plan-loadtest GitHub environment would add an
-  # approval to every PR into development. The deploy workflow's own plan step covers it.
+  # There is deliberately no plan-loadtest job - the deploy workflow's own plan step covers it.
   validate-loadtest:
     uses: ./.github/workflows/terraform-validate.yml
     with:
       environment: loadtest
 
-  # loadtest must report nothing to Sentry. The ecs module also rejects a non-null sentry_dsn_arn
-  # for loadtest, but a variable validation only runs during `terraform plan` and there is no
-  # per-pull-request loadtest plan, so this is what fails the pull request.
+  # The ecs module's variable validation only runs at plan time, and loadtest has no per-pull-request
+  # plan, so this is what fails the pull request.
   check-loadtest-has-no-sentry:
     name: Check loadtest has no Sentry DSN
     runs-on: ubuntu-26.04
@@ -50,8 +47,8 @@ jobs:
       - name: Check loadtest has no Sentry DSN
         run: python3 scripts/check_loadtest_has_no_sentry.py
 
-  # A saved Terraform plan contains every secret in the environment's state. This stops the
-  # plan jobs below from starting if any workflow could upload, copy or print one.
+  # A saved Terraform plan contains every secret in the environment's state, so the plan jobs
+  # below do not start if any workflow could upload, copy or print one.
   check-plan-not-published:
     name: Check no workflow publishes a saved plan
     runs-on: ubuntu-26.04
@@ -64,7 +61,6 @@ jobs:
       - name: Check no workflow publishes a saved plan
         run: python3 scripts/check_terraform_plan_not_published.py
 
-  # Any pull request into development may plan against development.
   plan-development:
     if: github.base_ref == 'development'
     needs: [validate-development, check-plan-not-published]
@@ -80,8 +76,7 @@ jobs:
       id-token: write
       pull-requests: write
 
-  # Plans against staging and production wait for a reviewer to approve them, through the
-  # plan-staging and plan-production GitHub environments.
+  # The github-environment input is what makes staging and production plans wait for a reviewer.
   plan-staging:
     if: github.base_ref == 'staging'
     needs: [validate-staging, check-plan-not-published]

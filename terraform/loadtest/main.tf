@@ -42,9 +42,7 @@ locals {
     var.alarm_email_addresses
   )
 
-  # A single flag scales every ECS service to zero so the environment is cheap between runs.
-  # It lives here rather than in the ecs module so that it can never affect the other three
-  # environments. Turn it on through the deploy workflow's environment-running input.
+  # Scales every ECS service to zero so the environment is cheap between runs.
   ecs_desired_counts = var.environment_running ? {
     frontend = var.frontend_task_desired_count
     backend  = var.backend_task_desired_count
@@ -103,20 +101,13 @@ module "frontdoor" {
   load_balancer_certificate_arn  = module.certificates.load_balancer_certificate_arn
   cloudwatch_log_expiration_days = local.cloudwatch_log_expiration_days
 
-  # Shield Advanced is kept on to match production's behaviour under load - its automatic
-  # mitigations are part of what a load test exercises. aws_shield_subscription is per-account, so
-  # confirm with the billing owner that the organisation's subscription covers this account before
-  # the first apply; if it does not, set this false and record the divergence from production.
+  # aws_shield_subscription is per-account; confirm the organisation's subscription covers this
+  # account before the first apply.
   use_aws_shield_advanced = true
   maintenance_mode_on     = var.maintenance_mode_on
-  # Kept true to match production. Note the generator has no way through this yet - the app derives
-  # the user from the ALB-signed x-amzn-oidc-data JWT and has no bypass, so the harness needs its
-  # own auth story before a test can run. See AIILG-1261's HLD section 9.1.
+  # The load generator has no way through this yet - see AIILG-1261's HLD section 9.1.
   enable_oidc_auth = true
 
-  # Developer IPs so a human can open the environment during a run, plus this environment's own
-  # NAT gateway IPs so a load generator running in a private subnet can reach CloudFront. The
-  # geo restriction is ["GB"], so the generator has to egress from a GB address anyway.
   ip_allowlist = concat([
     # Softwire
     "31.221.86.178/32",
@@ -127,15 +118,13 @@ module "frontdoor" {
     # MHCLG
     "4.158.35.41/32",
     ],
+    # This environment's NAT gateways, so a generator in a private subnet can reach CloudFront
     [for ip in values(module.networking.nat_gateway_ips) : "${ip}/32"],
   )
   ipv6_allowlist = [
     # Softwire
     "2a00:1430:2106::/48",
   ]
-
-  # waf_rate_limit is left at the module default, which is production's value. Raise it per run
-  # if the generator trips the rate-based rule.
 
   app_host                                = local.app_host
   internal_access_oidc_client_id_name     = module.secrets.internal_access_oidc_client_id_name
@@ -165,8 +154,7 @@ module "github_actions_access" {
   source = "../modules/github_actions_access"
 
   environment_name = local.environment_name
-  # loadtest is deployed from development by manual workflow_dispatch. There is no plan-loadtest
-  # GitHub environment, because that would add a reviewer approval to every PR into development.
+  # loadtest is deployed from development by manual workflow_dispatch
   deployment_branch                  = "development"
   push_frontend_ecr_image_policy_arn = module.ecr.push_frontend_ecr_image_policy_arn
   push_backend_ecr_image_policy_arn  = module.ecr.push_backend_ecr_image_policy_arn
@@ -287,12 +275,9 @@ module "ecs" {
   azure_apim_scope_arn            = module.secrets.azure_apim_scope_arn
   azure_apim_subscription_key_arn = module.secrets.azure_apim_subscription_key_arn
 
-  # sentry_dsn_arn is deliberately not passed: this environment has no Sentry wiring, and the
-  # SSM parameter only ever holds "placeholder", which sentry_sdk.init would happily accept.
+  # sentry_dsn_arn is deliberately not passed - see scripts/check_loadtest_has_no_sentry.py
 
-  # Load test traffic must not be able to email a real person, so the backend logs emails
-  # instead of sending them. The GovNotify ARNs are still passed and still exist as
-  # placeholders; settings.py only requires their values when EMAIL_SERVICE is gov_notify.
+  # Load test traffic must not be able to email a real person, so emails are logged, not sent
   email_service = "local"
 
   govnotify_api_key_arn                            = module.secrets.govnotify_api_key_arn
