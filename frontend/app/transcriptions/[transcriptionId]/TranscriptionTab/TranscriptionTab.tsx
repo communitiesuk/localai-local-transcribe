@@ -582,72 +582,77 @@ export function TranscriptionTab({
               const isDialogueEntryToFocus = dialogueEntryIndexToFocus === index
 
               return (
-                <div
-                  className={cn('dialogue-entry flex items-start gap-2', {
-                    'bg-[var(--govuk-surface-background-colour)]': isPlaying,
-                  })}
-                  key={field.id}
-                  ref={(el) => {
-                    if (isPlaying) {
-                      playingRef.current = el
-                    }
+                <fieldset>
+                  <legend className="govuk-visually-hidden">
+                    Select transcript line to edit
+                  </legend>
+                  <div
+                    className={cn('dialogue-entry flex items-start gap-2', {
+                      'bg-[var(--govuk-surface-background-colour)]': isPlaying,
+                    })}
+                    key={field.id}
+                    ref={(el) => {
+                      if (isPlaying) {
+                        playingRef.current = el
+                      }
 
-                    if (isDialogueEntryToFocus) {
-                      focusDialogueEntryRef.current = el
-                    }
-                  }}
-                  tabIndex={isDialogueEntryToFocus ? -1 : undefined}
-                  data-testid={`dialogue-entry-${index}`}
-                >
-                  {hasRecordings && !isLineEditMode && (
-                    <button
-                      type="button"
-                      aria-label="Play from here"
-                      onClick={() => {
-                        if (audioRef.current) {
-                          audioRef.current.currentTime = entry.start_time
-                          if (audioRef.current.paused) {
-                            audioRef.current.play()
+                      if (isDialogueEntryToFocus) {
+                        focusDialogueEntryRef.current = el
+                      }
+                    }}
+                    tabIndex={isDialogueEntryToFocus ? -1 : undefined}
+                    data-testid={`dialogue-entry-${index}`}
+                  >
+                    {hasRecordings && !isLineEditMode && (
+                      <button
+                        type="button"
+                        aria-label={`Play from here (${entry.speaker}, line ${index + 1})`}
+                        onClick={() => {
+                          if (audioRef.current) {
+                            audioRef.current.currentTime = entry.start_time
+                            if (audioRef.current.paused) {
+                              audioRef.current.play()
+                            }
                           }
-                        }
-                      }}
-                      className="govuk-link govuk-link--no-visited-state mt-0.5 flex shrink-0 cursor-pointer items-center"
-                    >
-                      <PlayButton width={20} height={20} />
-                    </button>
-                  )}
+                        }}
+                        className="govuk-link govuk-link--no-visited-state mt-0.5 flex shrink-0 cursor-pointer items-center"
+                      >
+                        <PlayButton width={20} height={20} />
+                      </button>
+                    )}
 
-                  {isLineEditMode && (
-                    <input
-                      type="radio"
-                      id={`line-edit-${field.id}`}
-                      name="line-edit-selector"
-                      checked={isSelectedForEdit}
-                      onChange={() => selectLineForEdit(index)}
-                      aria-label={`Select line ${index + 1} to edit`}
-                      ref={(element) => {
-                        lineSelectorRefs.current[index] = element
-                      }}
-                      className="mt-1.5 shrink-0 cursor-pointer"
+                    {isLineEditMode && (
+                      <input
+                        type="radio"
+                        id={`line-edit-${field.id}`}
+                        name="line-edit-selector"
+                        checked={isSelectedForEdit}
+                        onChange={() => selectLineForEdit(index)}
+                        aria-label={`Select line ${index + 1} to edit ${entry.speaker}`}
+                        ref={(element) => {
+                          lineSelectorRefs.current[index] = element
+                        }}
+                        className="mt-1.5 shrink-0 cursor-pointer"
+                      />
+                    )}
+
+                    <SpeakerNameInlineEditor
+                      entry={entry}
+                      index={index}
+                      onUpdateAll={handleRenameSpeakerEverywhere}
+                      onUpdateSingle={handleRenameSingleSpeaker}
+                      editing={isLineEditMode}
+                      onOpen={onDismissBanner}
                     />
-                  )}
-
-                  <SpeakerNameInlineEditor
-                    entry={entry}
-                    index={index}
-                    onUpdateAll={handleRenameSpeakerEverywhere}
-                    onUpdateSingle={handleRenameSingleSpeaker}
-                    editing={isLineEditMode}
-                    onOpen={onDismissBanner}
-                  />
-                  <TranscriptionTextArea
-                    control={control}
-                    index={index}
-                    editing={isLineEditMode ? isSelectedForEdit : false}
-                    onTextInput={handleTextInput}
-                    speaker={entry.speaker}
-                  />
-                </div>
+                    <TranscriptionTextArea
+                      control={control}
+                      index={index}
+                      editing={isLineEditMode ? isSelectedForEdit : false}
+                      onTextInput={handleTextInput}
+                      speaker={entry.speaker}
+                    />
+                  </div>
+                </fieldset>
               )
             })}
           </div>

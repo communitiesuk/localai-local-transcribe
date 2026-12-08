@@ -338,7 +338,7 @@ describe('TranscriptionTab finish editing validation', () => {
       target: { value: 'First line edited' },
     })
     fireEvent.click(
-      screen.getByRole('radio', { name: 'Select line 2 to edit' })
+      screen.getByRole('radio', { name: 'Select line 2 to edit Bob' })
     )
 
     expect(onLineEditErrorMock).toHaveBeenCalledWith(
@@ -350,7 +350,7 @@ describe('TranscriptionTab finish editing validation', () => {
     renderTab(transcription)
     fireEvent.click(screen.getByRole('button', { name: 'Edit transcript' }))
     fireEvent.click(
-      screen.getByRole('radio', { name: 'Select line 1 to edit' })
+      screen.getByRole('radio', { name: 'Select line 1 to edit Alice' })
     )
     fireEvent.click(screen.getByRole('button', { name: 'Cancel line edit' }))
     fireEvent.click(screen.getByRole('button', { name: 'Finish editing' }))
@@ -407,7 +407,7 @@ describe('TranscriptionTab cancel line edit', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit transcript' }))
     fireEvent.click(
-      screen.getByRole('radio', { name: 'Select line 2 to edit' })
+      screen.getByRole('radio', { name: 'Select line 2 to edit Bob' })
     )
     fireEvent.change(screen.getByRole('textbox', { name: 'Bob, line 2' }), {
       target: { value: 'Edited second line' },
@@ -417,7 +417,7 @@ describe('TranscriptionTab cancel line edit', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('radio', { name: 'Select line 2 to edit' })
+        screen.getByRole('radio', { name: 'Select line 2 to edit Bob' })
       ).toHaveFocus()
     })
   })
@@ -467,7 +467,7 @@ describe('TranscriptionTab save line edit', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit transcript' }))
     fireEvent.click(
-      screen.getByRole('radio', { name: 'Select line 2 to edit' })
+      screen.getByRole('radio', { name: 'Select line 2 to edit Bob' })
     )
     fireEvent.change(screen.getByRole('textbox', { name: 'Bob, line 2' }), {
       target: { value: 'Edited second line' },
@@ -477,7 +477,7 @@ describe('TranscriptionTab save line edit', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('radio', { name: 'Select line 2 to edit' })
+        screen.getByRole('radio', { name: 'Select line 2 to edit Bob' })
       ).toHaveFocus()
     })
   })
