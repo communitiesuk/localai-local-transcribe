@@ -47,8 +47,8 @@ jobs:
       - name: Check loadtest has no Sentry DSN
         run: python3 scripts/check_loadtest_has_no_sentry.py
 
-  # A saved Terraform plan contains every secret in the environment's state, so the plan jobs
-  # below do not start if any workflow could upload, copy or print one.
+  # A saved Terraform plan contains every secret in the environment's state. This stops the
+  # plan jobs below from starting if any workflow could upload, copy or print one.
   check-plan-not-published:
     name: Check no workflow publishes a saved plan
     runs-on: ubuntu-26.04
@@ -61,6 +61,7 @@ jobs:
       - name: Check no workflow publishes a saved plan
         run: python3 scripts/check_terraform_plan_not_published.py
 
+  # Any pull request into development may plan against development.
   plan-development:
     if: github.base_ref == 'development'
     needs: [validate-development, check-plan-not-published]
@@ -76,7 +77,8 @@ jobs:
       id-token: write
       pull-requests: write
 
-  # The github-environment input is what makes staging and production plans wait for a reviewer.
+  # Plans against staging and production wait for a reviewer to approve them, through the
+  # plan-staging and plan-production GitHub environments.
   plan-staging:
     if: github.base_ref == 'staging'
     needs: [validate-staging, check-plan-not-published]
