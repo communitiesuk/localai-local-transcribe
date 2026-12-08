@@ -29,7 +29,7 @@ export default async function SupportPage() {
           Someone from the{' '}
           <span
             className={
-              !disableOfflineRecordings ? 'govuk-!-font-weight-bold' : ''
+              disableOfflineRecordings ? 'govuk-!-font-weight-bold' : ''
             }
           >
             Local Transcribe team

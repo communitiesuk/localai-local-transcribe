@@ -29,7 +29,7 @@ class EvaluationContext:
     """Optional contextual data a provider may use to evaluate a flag differently per caller.
     https://openfeature.dev/docs/reference/concepts/evaluation-context/
 
-    Unused by `AppConfigProvider` (AppConfig flags aren't targeted per-request), included 
+    Unused by `AppConfigProvider` (AppConfig flags aren't targeted per-request), included
     for future-proofing.
     """
 
