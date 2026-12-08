@@ -56,7 +56,9 @@ describe('<AudioUploadForm />', () => {
     )
   })
   const dropFile = (file: File) => {
-    const dropzone = document.querySelector('.border-2') as HTMLElement
+    const dropzone = document.querySelector(
+      '.govuk-file-upload-wrapper'
+    ) as HTMLElement
 
     fireEvent.drop(dropzone, {
       dataTransfer: { files: [file], types: ['Files'] },

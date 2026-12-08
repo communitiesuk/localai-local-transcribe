@@ -29,9 +29,7 @@ SELECT
     COALESCE(organisation_id::text, '') AS organisation_id,
     COALESCE(recording_id::text, '') AS recording_id,
     COALESCE(source_id::text, '') AS source_id,
-    -- NULLIF catches JSONB holding the JSON value 'null' (how a Python None is serialised into the column),
-    -- which ::text would otherwise export as the literal string 'null'. COALESCE catches a SQL NULL column.
-    COALESCE(NULLIF(event_metadata::text, 'null'), '') AS event_metadata
+    COALESCE(event_metadata::text, '') AS event_metadata
 FROM analytics_event
 WHERE occurred_datetime < date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
 ORDER BY occurred_datetime;
