@@ -1,16 +1,16 @@
 import type { Metadata } from 'next'
-import DuplicateDefaultTemplatePage from './duplicate-default-template-page-client'
+import DuplicateDefaultTemplatePageClient from './duplicate-default-template-page-client'
 
 type Props = {
   params: Promise<{ templateName: string }>
 }
 
 export const metadata: Metadata = {
-  title: 'Edit template',
+  title: 'Duplicate template',
 }
 
-export default async function EditTemplatePage({ params }: Props) {
+export default async function DuplicateDefaultTemplatePage({ params }: Props) {
   const { templateName } = await params
 
-  return <DuplicateDefaultTemplatePage templateName={templateName} />
+  return <DuplicateDefaultTemplatePageClient templateName={templateName} />
 }
