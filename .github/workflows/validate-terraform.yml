@@ -27,6 +27,29 @@ jobs:
     with:
       environment: production
 
+  # No plan-loadtest job: loadtest's plan role is only assumable from development by
+  # workflow_dispatch, and a reviewer-gated plan-loadtest GitHub environment would add an
+  # approval to every PR into development. The deploy workflow's own plan step covers it.
+  validate-loadtest:
+    uses: ./.github/workflows/terraform-validate.yml
+    with:
+      environment: loadtest
+
+  # loadtest must report nothing to Sentry. The ecs module also rejects a non-null sentry_dsn_arn
+  # for loadtest, but a variable validation only runs during `terraform plan` and there is no
+  # per-pull-request loadtest plan, so this is what fails the pull request.
+  check-loadtest-has-no-sentry:
+    name: Check loadtest has no Sentry DSN
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check loadtest has no Sentry DSN
+        run: python3 scripts/check_loadtest_has_no_sentry.py
+
   # A saved Terraform plan contains every secret in the environment's state. This stops the
   # plan jobs below from starting if any workflow could upload, copy or print one.
   check-plan-not-published:

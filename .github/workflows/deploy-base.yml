@@ -6,6 +6,13 @@ on:
       environment:
         required: true
         type: string
+      # Only terraform/loadtest declares environment_running. Terraform silently ignores TF_VAR_*
+      # for variables a configuration does not declare, so exporting it below is a no-op for
+      # development, staging and production.
+      environment-running:
+        required: false
+        type: boolean
+        default: false
     secrets:
       aws-account-id:
         required: true
@@ -128,6 +135,7 @@ jobs:
         env:
           TF_VAR_alarm_email_address: ${{ secrets.alarm-email-address }}
           TF_VAR_alarm_email_addresses: ${{ secrets.alarm-email-addresses || '{}' }}
+          TF_VAR_environment_running: ${{ inputs.environment-running }}
 
         run: terraform plan -input=false -lock=false -detailed-exitcode -var="image_tag=${{ github.sha }}"
         continue-on-error: true
@@ -169,6 +177,7 @@ jobs:
         env:
           TF_VAR_alarm_email_address: ${{ secrets.alarm-email-address }}
           TF_VAR_alarm_email_addresses: ${{ secrets.alarm-email-addresses || '{}' }}
+          TF_VAR_environment_running: ${{ inputs.environment-running }}
         run: terraform apply -auto-approve -input=false -var="image_tag=${{ github.sha }}"
 
   deploy-feature-flags:

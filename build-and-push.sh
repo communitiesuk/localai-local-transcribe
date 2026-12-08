@@ -4,7 +4,7 @@ set -euo pipefail
 usage() {
   echo "Usage: $0 --environment <environment> --tag <tag> [frontend] [backend] [worker]"
   echo ""
-  echo "  --environment  One of: development, staging, production (default: development)"
+  echo "  --environment  One of: development, staging, production, loadtest (default: development)"
   echo "  --tag          Image tag to apply (default: current git short SHA)"
   echo ""
   echo "  Optionally specify one or more services to build (default: all)"
@@ -25,8 +25,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 case "$ENVIRONMENT" in
-  development|staging|production) ;;
-  *) echo "Error: unknown environment '${ENVIRONMENT}' (must be development, staging, or production)"; usage ;;
+  development|staging|production|loadtest) ;;
+  *) echo "Error: unknown environment '${ENVIRONMENT}' (must be development, staging, production, or loadtest)"; usage ;;
 esac
 
 REPO_ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -61,7 +61,17 @@ case "$ENVIRONMENT" in
   development) EXPECTED_ACCOUNT_ALIAS="localtranscribe-Dev" ;;
   staging)     EXPECTED_ACCOUNT_ALIAS="localtranscribe-Staging" ;;
   production)  EXPECTED_ACCOUNT_ALIAS="localtranscribe-Prod" ;;
+  # Read this from `aws iam list-account-aliases` against the Test account and paste it in. Do not
+  # guess it from the pattern above: this guard exists to stop a mistaken push, and a wrong value
+  # would instead fail every legitimate one.
+  loadtest)    EXPECTED_ACCOUNT_ALIAS="" ;;
 esac
+
+if [[ -z "$EXPECTED_ACCOUNT_ALIAS" ]]; then
+  echo "Error: no expected AWS account alias is recorded for '${ENVIRONMENT}'."
+  echo "Run 'aws iam list-account-aliases' against that account and set it in build-and-push.sh."
+  exit 1
+fi
 
 ACCOUNT_ALIAS=$(aws iam list-account-aliases --query 'AccountAliases[0]' --output text)
 
@@ -89,6 +99,18 @@ REGISTRY="${ACCOUNT_ID}.dkr.ecr.${REGION}.amazonaws.com"
 
 echo "Authenticating with ECR..."
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$REGISTRY"
+
+# loadtest deliberately has no Sentry wiring on any of the three services, so discard anything in
+# the caller's shell rather than baking their own DSN into a loadtest frontend image. NEXT_PUBLIC_*
+# build args are inlined into the client bundle at build time, so this cannot be undone later by
+# the task definition.
+if [[ "$ENVIRONMENT" == "loadtest" ]]; then
+  if [[ -n "${SENTRY_DSN:-}" || -n "${SENTRY_AUTH_TOKEN:-}" ]]; then
+    echo "Note: ignoring SENTRY_DSN/SENTRY_AUTH_TOKEN from your shell — loadtest has no Sentry."
+  fi
+  SENTRY_DSN=""
+  SENTRY_AUTH_TOKEN=""
+fi
 
 for SERVICE in "${SERVICES[@]}"; do
   REPO="${REGISTRY}/${ENVIRONMENT}-${SERVICE}"

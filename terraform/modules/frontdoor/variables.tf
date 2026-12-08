@@ -5,11 +5,11 @@ variable "ssl_certs_created" {
 }
 
 variable "environment_name" {
-  description = "must be one of: development, staging, or production"
+  description = "must be one of: development, staging, production, or loadtest"
   type        = string
   validation {
-    condition     = contains(["development", "staging", "production"], var.environment_name)
-    error_message = "Environment must be one of: development, staging, production"
+    condition     = contains(["development", "staging", "production", "loadtest"], var.environment_name)
+    error_message = "Environment must be one of: development, staging, production, loadtest"
   }
 }
 
@@ -54,6 +54,12 @@ variable "cloudfront_domain_names" {
 variable "load_balancer_domain_name" {
   type        = string
   description = "MHCLG delegated domain name for alb"
+}
+
+variable "waf_rate_limit" {
+  type        = number
+  description = "Requests per 5-minute window per IP before the rate-based WAF rule blocks"
+  default     = 2000
 }
 
 variable "ip_allowlist" {

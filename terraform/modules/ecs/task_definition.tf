@@ -117,7 +117,10 @@ locals {
       value = "2024-10-21"
     },
   ]
-  shared_worker_backend_secrets = [
+  # SENTRY_DSN is appended last so that environments which pass sentry_dsn_arn keep the exact
+  # list order they had before it became optional - a reordered secrets list forces a new task
+  # definition revision and hence a rolling redeploy of every service.
+  shared_worker_backend_secrets = concat([
     {
       name      = "AZURE_APIM_TENANT_ID"
       valueFrom = var.azure_apim_tenant_id_arn
@@ -142,12 +145,11 @@ locals {
       name      = "OIDC_CLIENT_ID"
       valueFrom = var.oidc_client_id_name
     },
-    {
+    # AZURE_BLOB_CONNECTION_STRING and AZURE_TRANSCRIPTION_CONTAINER_NAME needed here for batch adapter - see AIILG-528
+    ], var.sentry_dsn_arn == null ? [] : [{
       name      = "SENTRY_DSN"
       valueFrom = var.sentry_dsn_arn
-    },
-    # AZURE_BLOB_CONNECTION_STRING and AZURE_TRANSCRIPTION_CONTAINER_NAME needed here for batch adapter - see AIILG-528
-  ]
+  }])
   backend_secrets = concat(
     local.shared_worker_backend_secrets,
     [
@@ -189,16 +191,16 @@ locals {
       value = var.oidc_issuer
     },
   ]
-  frontend_secrets = [
+  # NEXT_PUBLIC_SENTRY_DSN is appended last, for the same reason as SENTRY_DSN above.
+  frontend_secrets = concat([
     {
       name      = "OIDC_CLIENT_ID"
       valueFrom = var.oidc_client_id_name
     },
-    {
+    ], var.sentry_dsn_arn == null ? [] : [{
       name      = "NEXT_PUBLIC_SENTRY_DSN"
       valueFrom = var.sentry_dsn_arn
-    },
-  ]
+  }])
 }
 
 resource "aws_ecs_task_definition" "frontend" {
@@ -296,7 +298,7 @@ resource "aws_ecs_task_definition" "backend" {
       environment = concat(local.shared_worker_backend_environment_variables, [
         {
           name  = "EMAIL_SERVICE"
-          value = "gov_notify"
+          value = var.email_service
         },
         {
           name  = "APP_NAME"
