@@ -12,6 +12,7 @@ def _make_args(**overrides: str) -> argparse.Namespace:
         "environment_id": "env-1",
         "configuration_profile_id": "profile-1",
         "deployment_strategy_id": "strategy-1",
+        "kms_key_identifier": "kms-1",
         "feature_flags_file": "feature_flags.json",
     }
     defaults.update(overrides)
