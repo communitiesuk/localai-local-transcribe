@@ -28,8 +28,8 @@ variable "ecs_cluster_name" {
   description = "Name of the existing ECS cluster. The promotion Lambda starts the silver transcript task on it"
 }
 
-variable "alarm_email_address" {
-  type        = string
-  description = "Email address that receives an alert when a quarantine scan does not come back clean"
+variable "alarm_email_addresses" {
+  type        = map(string)
+  description = "Map of non-sensitive identifiers to email addresses notified when a quarantine scan does not come back clean"
   sensitive   = true
 }
