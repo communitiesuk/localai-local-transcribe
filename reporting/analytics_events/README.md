@@ -34,17 +34,50 @@ This exports real user/organisation data (first-party analytics events, not samp
 
 ### From AWS CloudShell
 
-If you'd rather not run the export from your own machine:
+`run-in-cloudshell.sh` exports the same two CSVs from AWS CloudShell, so nothing has to be installed on your own machine and no SSO login or `AWS_PROFILE` is involved. Useful if you only occasionally need an export, or don't have the local Python toolchain set up.
+
+#### 1. Open CloudShell in the right account and region
+
+In the console, switch to the account for the environment you want (`production` unless you pass `--environment`), then set the region picker to `eu-west-2` *before* opening CloudShell. Both matter: the bastion and database are in `eu-west-2`, and CloudShell's persistent home directory is per-region, so opening it elsewhere gives you a different, empty home each time.
+
+`aws sts get-caller-identity` confirms which account and role you landed in.
+
+#### 2. Clone this repository
+
+It's a public repository, so this needs no credentials, SSH key or access token:
+
+```bash
+git clone --depth 1 https://github.com/communitiesuk/localai-local-transcribe.git
+cd localai-local-transcribe
+```
+
+#### 3. Run the export
 
 ```bash
 reporting/analytics_events/run-in-cloudshell.sh
 ```
 
-CloudShell can't run the Python export - `pyproject.toml` pins Python `>=3.14` and CloudShell ships 3.9 with no poetry, and `database.py` imports `common.settings`, whose required fields (`APP_URL`, the queue names) are unrelated to the export and would have to be faked in a `.env`. So this wrapper drives the same two `.sql` files through `psql`'s `\copy` instead, producing the same columns and the same filenames. `reporting/aggregate_analytics` has no equivalent: it calls the Plausible API and writes JSON, so it stays on the Python path.
+The first run spends around 30 seconds installing `session-manager-plugin` and the postgresql client (CloudShell gives you passwordless `sudo`). It then opens the tunnel, writes both CSVs into `output/`, closes the tunnel and prints the two absolute paths.
 
-Open CloudShell in the same region as the bastion and database (`eu-west-2`, which is also where CloudShell's persistent home directory lives), then clone this repository there. No `aws sso login` or `AWS_PROFILE` is needed - CloudShell already holds the role you switched to in the console. `psql` and `session-manager-plugin` are installed on first use and cached under `$HOME`; CloudShell resets `/usr/bin` between sessions, so the script reinstalls them each time, which takes a few seconds.
+#### 4. Download the CSVs, then delete them
 
-Retrieve the CSVs with Actions -> Download file, one at a time, using the absolute paths the script prints. Then run `clear-output.sh`: the CloudShell home directory persists for around 120 days, so the export outlives the session unless you delete it.
+Use Actions -> Download file with one of the absolute paths the script printed, one file per dialog. Then clear the output:
+
+```bash
+reporting/analytics_events/clear-output.sh
+```
+
+Worth doing rather than leaving for later: the CloudShell home directory persists for around 120 days, so real user data left there outlives your session by months.
+
+#### Re-running later
+
+The home directory survives, so the clone is still in place - `git pull` then run the script again. The session-manager-plugin rpm stays cached under `~/.cache/local-transcribe/`, but CloudShell resets `/usr/bin` between sessions, so the script reinstalls it each time. That takes a few seconds and no download.
+
+#### Notes
+
+Permissions are the same ones `run-with-tunnel.sh` needs - `ec2:DescribeInstances`, `rds:DescribeDBInstances`, `rds-db:connect` as `dbuser/postgres`, and `ssm:StartSession` on the bastion through the port-forwarding document. If the local wrapper works for you against an environment, this does too, provided the role you switch to in the console carries the same policies as the profile you use locally.
+
+The script uses `psql` rather than the Python export because CloudShell can't run the latter: `pyproject.toml` pins Python `>=3.14` and CloudShell ships 3.9 with no poetry, and `database.py` imports `common.settings`, whose required fields (`APP_URL`, the queue names) are unrelated to the export and would have to be faked in a `.env`. Driving the same two `.sql` files through `\copy` avoids all of that and keeps the two exports identical in content. `reporting/aggregate_analytics` has no CloudShell equivalent: it calls the Plausible API and writes JSON, so it stays on the Python path.
 
 Two framing differences from the Python export, both invisible to any CSV reader but visible in a byte-for-byte diff: `COPY` writes LF line endings rather than CRLF, and writes empty strings as `""` rather than leaving them bare.
 
