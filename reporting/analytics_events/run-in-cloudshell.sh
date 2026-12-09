@@ -81,8 +81,21 @@ install_session_manager_plugin() {
   sudo dnf install -y "$PLUGIN_RPM" >/dev/null
 }
 
+install_postgresql_client() {
+  # Amazon Linux 2023 has carried different postgresql majors over time and only the client
+  # is needed here, so take the first package that resolves rather than pinning a version.
+  for package in postgresql16 postgresql15 postgresql; do
+    if sudo dnf install -y "$package" >/dev/null 2>&1; then
+      return
+    fi
+  done
+  echo "Error: could not install a postgresql client. Check what's available with:"
+  echo "  dnf search --quiet postgresql"
+  exit 1
+}
+
 ensure_installed session-manager-plugin "session-manager-plugin" install_session_manager_plugin
-ensure_installed psql "the postgresql client" sudo dnf install -y postgresql15
+ensure_installed psql "the postgresql client" install_postgresql_client
 
 # \copy is a line-oriented psql meta-command, so each query has to collapse onto a single
 # line. Only whole-line '--' comments are dropped: the leading comment block in each file
