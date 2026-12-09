@@ -76,6 +76,7 @@ function SimpleEditor({
       const label =
         (node.attrs.label as string | null) ??
         (citationIndex !== null ? `[${citationIndex}]` : '[citation]')
+      const citationText = label.replace(/^\[|\]$/g, '') // remove brackets
       return [
         'span',
         mergeAttributes(HTMLAttributes, {
@@ -84,7 +85,7 @@ function SimpleEditor({
           role: 'button',
           tabindex: '0',
           'aria-label': citationIndex
-            ? `View citation ${citationIndex} in transcript`
+            ? `View citation ${citationText} in transcript`
             : 'View citation in transcript',
         }),
         label,
@@ -212,6 +213,12 @@ function SimpleEditor({
 
   const editorObject = useEditor({
     extensions: [StarterKit, CitationNode, CitationExtension],
+    editorProps: {
+      attributes: {
+        'aria-label': 'Document content',
+        'aria-readonly': String(!isEditing),
+      },
+    },
     onCreate: ({ editor }) => {
       seedCitationNodes(editor.view, editor.schema.nodes.citationNode)
     },
