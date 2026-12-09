@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { PaginatedLabelledTranscriptions } from '@/components/recent-meetings/paginated-labelled-transcriptions'
 import { Loader2 } from 'lucide-react'
 import { Suspense } from 'react'
@@ -7,6 +8,10 @@ import { UnlabelledTranscriptions } from '@/components/recent-meetings/unlabelle
 import { BannerNotification } from '@/components/banner-notification'
 import { SearchRecordings } from '@/components/recent-meetings/search-recordings'
 import { OFFLINE_RECORDINGS_ENABLED } from '@/lib/constants'
+
+export const metadata: Metadata = {
+  title: 'Recordings',
+}
 
 export default function TranscriptionsPage() {
   return (

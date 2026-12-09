@@ -18,7 +18,10 @@ import './govuk.scss'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'Local Transcribe',
+  title: {
+    default: 'Local Transcribe - GOV.UK',
+    template: '%s - Local Transcribe - GOV.UK',
+  },
   description: 'Summaries and transcriptions',
 }
 

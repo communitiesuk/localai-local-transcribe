@@ -1,9 +1,14 @@
+import { Metadata } from 'next'
 import {
   GovukHeading,
   GovukBody,
   GovukList,
   GovukListItem,
 } from '@/components/govuk'
+
+export const metadata: Metadata = {
+  title: 'Acceptable use policy',
+}
 
 export default function SupportPage() {
   return (
