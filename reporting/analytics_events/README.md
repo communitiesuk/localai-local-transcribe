@@ -47,9 +47,11 @@ In the console, switch to the account for the environment you want (`production`
 It's a public repository, so this needs no credentials, SSH key or access token:
 
 ```bash
-git clone --depth 1 https://github.com/communitiesuk/localai-local-transcribe.git
+git clone --depth 1 --branch analytics/cloudshell-data-extract https://github.com/communitiesuk/localai-local-transcribe.git
 cd localai-local-transcribe
 ```
+
+The `--branch` is needed because this script isn't on `development` yet - a plain clone gives you a tree without `run-in-cloudshell.sh`. Drop it once `analytics/cloudshell-data-extract` has merged.
 
 #### 3. Run the export
 
