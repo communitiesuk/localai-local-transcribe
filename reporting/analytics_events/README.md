@@ -32,6 +32,22 @@ reporting/analytics_events/run-with-tunnel.sh
 
 This exports real user/organisation data (first-party analytics events, not sample data) - treat the output CSVs accordingly and avoid committing them.
 
+### From AWS CloudShell
+
+If you'd rather not run the export from your own machine:
+
+```bash
+reporting/analytics_events/run-in-cloudshell.sh
+```
+
+CloudShell can't run the Python export - `pyproject.toml` pins Python `>=3.14` and CloudShell ships 3.9 with no poetry, and `database.py` imports `common.settings`, whose required fields (`APP_URL`, the queue names) are unrelated to the export and would have to be faked in a `.env`. So this wrapper drives the same two `.sql` files through `psql`'s `\copy` instead, producing the same columns and the same filenames. `reporting/aggregate_analytics` has no equivalent: it calls the Plausible API and writes JSON, so it stays on the Python path.
+
+Open CloudShell in the same region as the bastion and database (`eu-west-2`, which is also where CloudShell's persistent home directory lives), then clone this repository there. No `aws sso login` or `AWS_PROFILE` is needed - CloudShell already holds the role you switched to in the console. `psql` and `session-manager-plugin` are installed on first use and cached under `$HOME`; CloudShell resets `/usr/bin` between sessions, so the script reinstalls them each time, which takes a few seconds.
+
+Retrieve the CSVs with Actions -> Download file, one at a time, using the absolute paths the script prints. Then run `clear-output.sh`: the CloudShell home directory persists for around 120 days, so the export outlives the session unless you delete it.
+
+Two framing differences from the Python export, both invisible to any CSV reader but visible in a byte-for-byte diff: `COPY` writes LF line endings rather than CRLF, and writes empty strings as `""` rather than leaving them bare.
+
 ## Clearing output
 
 ```bash
