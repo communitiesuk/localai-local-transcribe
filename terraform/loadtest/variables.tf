@@ -1,9 +1,7 @@
 variable "ssl_certs_created" {
   description = "Indicates whether ssl certificates have already been manually created"
   type        = bool
-  # Starts false for the bootstrap applies that request the certificates. Flip to true once
-  # Certificate Manager shows both certificates as Issued, as the README's bootstrap steps say.
-  # deploy-base.yml sets TF_VAR_ssl_certs_created=true, so this default only affects ad-hoc runs.
+  # False for the bootstrap applies that request the certificates; deploy-base.yml always sets true
   default = false
 }
 
@@ -34,7 +32,7 @@ variable "maintenance_mode_on" {
 }
 
 variable "loadtest_services_running" {
-  description = "Whether the three ECS services should run. False scales them to zero so the environment is cheaper at rest - RDS, the bastion and the NAT gateways are unaffected and keep billing. Set through the deploy workflow's loadtest-services-running input, not by an ad-hoc apply"
+  description = "Whether the three ECS services should run. False scales them to zero; RDS, the bastion and the NAT gateways keep billing regardless. Set through the deploy workflow's loadtest-services-running input"
   type        = bool
   default     = false
 }

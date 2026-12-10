@@ -223,9 +223,8 @@ variable "sentry_dsn_arn" {
   description = "ARN of the SSM parameter containing the Sentry DSN. Null injects no Sentry DSN into any task"
   type        = string
   default     = null
-  # loadtest must have no Sentry wiring on any of the three tasks. The SSM parameter always exists
-  # holding "placeholder", and sentry_sdk.init("placeholder") is not a no-op, so the only safe
-  # setting is to inject nothing at all. Fail the plan rather than let this regress silently.
+  # The SSM parameter always exists holding "placeholder", and sentry_sdk.init("placeholder") is
+  # not a no-op, so injecting nothing at all is the only way to have no Sentry wiring.
   validation {
     condition     = var.environment_name != "loadtest" || var.sentry_dsn_arn == null
     error_message = "sentry_dsn_arn must be null for loadtest: that environment has no Sentry wiring."

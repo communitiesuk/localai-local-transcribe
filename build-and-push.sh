@@ -61,9 +61,7 @@ case "$ENVIRONMENT" in
   development) EXPECTED_ACCOUNT_ALIAS="localtranscribe-Dev" ;;
   staging)     EXPECTED_ACCOUNT_ALIAS="localtranscribe-Staging" ;;
   production)  EXPECTED_ACCOUNT_ALIAS="localtranscribe-Prod" ;;
-  # Read this from `aws iam list-account-aliases` against the Test account and paste it in. Do not
-  # guess it from the pattern above: this guard exists to stop a mistaken push, and a wrong value
-  # would instead fail every legitimate one.
+  # Read from `aws iam list-account-aliases` in the Test account; do not guess it from the pattern above
   loadtest)    EXPECTED_ACCOUNT_ALIAS="" ;;
 esac
 
@@ -100,10 +98,7 @@ REGISTRY="${ACCOUNT_ID}.dkr.ecr.${REGION}.amazonaws.com"
 echo "Authenticating with ECR..."
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$REGISTRY"
 
-# loadtest deliberately has no Sentry wiring on any of the three services, so discard anything in
-# the caller's shell rather than baking their own DSN into a loadtest frontend image. NEXT_PUBLIC_*
-# build args are inlined into the client bundle at build time, so this cannot be undone later by
-# the task definition.
+# NEXT_PUBLIC_* build args are inlined into the client bundle, so no task definition can undo a DSN baked in here
 if [[ "$ENVIRONMENT" == "loadtest" ]]; then
   if [[ -n "${SENTRY_DSN:-}" || -n "${SENTRY_AUTH_TOKEN:-}" ]]; then
     echo "Note: ignoring SENTRY_DSN/SENTRY_AUTH_TOKEN from your shell — loadtest has no Sentry."

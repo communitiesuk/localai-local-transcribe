@@ -6,9 +6,6 @@ on:
       environment:
         required: true
         type: string
-      # Only terraform/loadtest declares loadtest_services_running. Terraform silently ignores
-      # TF_VAR_* for variables a configuration does not declare, so exporting it below is a no-op
-      # for development, staging and production.
       loadtest-services-running:
         required: false
         type: boolean

@@ -33,8 +33,7 @@ jobs:
     with:
       environment: loadtest
 
-  # The ecs module's variable validation only runs at plan time, and loadtest has no per-pull-request
-  # plan, so this is what fails the pull request.
+  # loadtest has no per-pull-request plan, so the ecs module's variable validation never runs here.
   check-loadtest-has-no-sentry:
     name: Check loadtest has no Sentry DSN
     runs-on: ubuntu-26.04

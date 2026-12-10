@@ -117,9 +117,8 @@ locals {
       value = "2024-10-21"
     },
   ]
-  # SENTRY_DSN is appended last so that environments which pass sentry_dsn_arn keep the exact
-  # list order they had before it became optional - a reordered secrets list forces a new task
-  # definition revision and hence a rolling redeploy of every service.
+  # SENTRY_DSN is appended last to preserve the pre-existing list order; reordering secrets would
+  # force a new task definition revision and so redeploy every service.
   shared_worker_backend_secrets = concat([
     {
       name      = "AZURE_APIM_TENANT_ID"

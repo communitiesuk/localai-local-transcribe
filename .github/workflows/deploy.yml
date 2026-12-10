@@ -64,9 +64,7 @@ jobs:
       sentry-security-report-uri: ${{ secrets.SENTRY_SECURITY_REPORT_URI }}
       plausible-domain: ${{ secrets.PROD_PLAUSIBLE_DOMAIN }}
 
-  # loadtest has no Sentry and no Plausible wiring: omitting sentry-dsn here is what keeps
-  # NEXT_PUBLIC_SENTRY_DSN out of the frontend image at build time, not just out of the task
-  # definition. terraform/loadtest/main.tf separately omits sentry_dsn_arn.
+  # loadtest passes no Sentry or Plausible secrets - enforced by scripts/check_loadtest_has_no_sentry.py
   deploy-loadtest:
     if: github.event_name == 'workflow_dispatch' && inputs.environment == 'loadtest'
     uses: ./.github/workflows/deploy-base.yml

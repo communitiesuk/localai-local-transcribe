@@ -42,7 +42,6 @@ locals {
     var.alarm_email_addresses
   )
 
-  # Scales every ECS service to zero so the environment is cheap between runs.
   ecs_desired_counts = var.loadtest_services_running ? {
     frontend = var.frontend_task_desired_count
     backend  = var.backend_task_desired_count
@@ -101,8 +100,7 @@ module "frontdoor" {
   load_balancer_certificate_arn  = module.certificates.load_balancer_certificate_arn
   cloudwatch_log_expiration_days = local.cloudwatch_log_expiration_days
 
-  # aws_shield_subscription is per-account; confirm the organisation's subscription covers this
-  # account before the first apply.
+  # Shield Advanced is subscribed per-account; check this account is covered before the first apply
   use_aws_shield_advanced = true
   maintenance_mode_on     = var.maintenance_mode_on
   # The load generator has no way through this yet - see AIILG-1261's HLD section 9.1.

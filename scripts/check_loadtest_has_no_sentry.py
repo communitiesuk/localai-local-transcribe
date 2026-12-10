@@ -51,7 +51,6 @@ def find_problems(workflow: str, build_script: str) -> list[Problem]:
     for offset, line in enumerate(lines[first_body_line:]):
         if NEXT_JOB.match(line):
             break
-        # Ignore comments; nothing on these lines has a `#` inside a string.
         if "sentry" in line.split("#", 1)[0].casefold():
             problems.append(Problem(DEPLOY_WORKFLOW, first_body_line + 1 + offset, WORKFLOW_MESSAGE))
 
@@ -64,7 +63,6 @@ def main() -> int:
         (REPOSITORY_ROOT / BUILD_SCRIPT).read_text(encoding="utf-8"),
     )
     for problem in problems:
-        # The `::error` form makes GitHub show the message against the line in the pull request.
         sys.stdout.write(f"::error file={problem.path},line={problem.line_number}::{problem.message}\n")
     if problems:
         sys.stdout.write(f"{len(problems)} problem(s) found. loadtest must report nothing to Sentry.\n")
