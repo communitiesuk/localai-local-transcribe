@@ -36,3 +36,14 @@ This command will:
 
 1. Generate the latest OpenAPI specification (`fetch-openapi-spec`).
 2. Generate the frontend API client from that specification (`generate-client`).
+
+### Feature flags
+
+Backend routes `GET /feature-flags` (full config) and `GET /feature-flags/{flag_name}` (single
+flag) are wrapped by `hooks/use-feature-flags.ts`'s `useFeatureFlags()`/`useFeatureFlag(flagName)`
+Client Component hooks, and by `lib/feature-flags.ts`'s `getServerFeatureFlag(flagName)` for Server
+Components. All fail closed (`enabled: false`) on error.
+
+Prefer `getServerFeatureFlag` over the hooks when a flag gates routing or first paint, to avoid a
+loading-state flash. A flag only controls what's rendered client-side - gate any underlying
+mutation/API route server-side too, or it only hides the feature rather than restricting it.
