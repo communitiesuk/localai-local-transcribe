@@ -78,6 +78,12 @@ module "evals" {
   # No silver container image has been built yet. The silver image ticket builds it. Until then
   # a started task fails when ECS cannot pull this tag.
   silver_image_tag = "not-built"
+
+  azure_apim_tenant_id_parameter_arn     = module.secrets.azure_apim_tenant_id_arn
+  azure_apim_client_id_parameter_arn     = module.secrets.azure_apim_client_id_arn
+  azure_apim_client_secret_parameter_arn = module.secrets.azure_apim_client_secret_arn
+  azure_apim_scope_parameter_arn         = module.secrets.azure_apim_scope_arn
+  secrets_kms_key_arn                    = module.secrets.secrets_kms_key_arn
 }
 
 module "frontdoor" {

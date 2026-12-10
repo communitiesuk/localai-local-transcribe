@@ -1,12 +1,30 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import time
 from functools import cache
-from typing import Protocol
+from typing import NotRequired, Protocol, TypedDict, cast
 
+import boto3
 from azure.identity.aio import ClientSecretCredential
 
 from common.settings import get_settings
+
+TOKEN_REFRESH_BUFFER_SECONDS = 300
+
+
+class LambdaPayload(Protocol):
+    def read(self) -> bytes: ...
+
+
+class LambdaInvokeResponse(TypedDict):
+    Payload: LambdaPayload
+    FunctionError: NotRequired[str]
+
+
+class LambdaClient(Protocol):
+    def invoke(self, **kwargs: object) -> LambdaInvokeResponse: ...
 
 
 class AzureTokenProvider(Protocol):
@@ -55,12 +73,72 @@ class AzureClientSecretCredentialTokenProvider:
         self._token_valid = False
 
 
+class AWSLambdaTokenProvider:
+    """Gets short-lived APIM access tokens from an AWS Lambda broker."""
+
+    def __init__(self, function_name: str, lambda_client: LambdaClient | None = None) -> None:
+        self._function_name = function_name
+        self._lambda_client = lambda_client or cast("LambdaClient", boto3.client("lambda"))
+        self._refresh_lock = asyncio.Lock()
+        self._token: str | None = None
+        self._expires_at = 0
+
+    def _token_is_valid(self) -> bool:
+        return bool(self._token and self._expires_at - TOKEN_REFRESH_BUFFER_SECONDS > int(time.time()))
+
+    def _invoke(self) -> tuple[str, int]:
+        response = self._lambda_client.invoke(
+            FunctionName=self._function_name,
+            InvocationType="RequestResponse",
+            Payload=b"{}",
+        )
+        payload = response["Payload"].read()
+        if response.get("FunctionError"):
+            msg = f"APIM token broker Lambda failed: {payload.decode('utf-8', errors='replace')}"
+            raise RuntimeError(msg)
+
+        decoded: object = json.loads(payload)
+        if not isinstance(decoded, dict):
+            msg = "APIM token broker Lambda returned a non-object response"
+            raise RuntimeError(msg)
+        result = cast("dict[str, object]", decoded)
+        token = result.get("access_token")
+        expires_at = result.get("expires_at")
+        if not isinstance(token, str) or not token:
+            msg = "APIM token broker Lambda returned no access_token"
+            raise RuntimeError(msg)
+        if not isinstance(expires_at, int):
+            msg = "APIM token broker Lambda returned no integer expires_at"
+            raise RuntimeError(msg)
+        return token, expires_at
+
+    async def get_token(self) -> str:
+        if self._token_is_valid():
+            return self._token or ""
+        async with self._refresh_lock:
+            if self._token_is_valid():
+                return self._token or ""
+            token, expires_at = await asyncio.to_thread(self._invoke)
+            self._token = token
+            self._expires_at = expires_at
+            return token
+
+    async def invalidate_token(self) -> None:
+        self._expires_at = 0
+
+
 @cache
 def get_azure_client_secret_token_provider(
     tenant_id: str, client_id: str, client_secret: str, scope: str
 ) -> AzureTokenProvider:
     """Returns a cached AzureClientSecretTokenProvider for the given credentials."""
     return AzureClientSecretCredentialTokenProvider(tenant_id, client_id, client_secret, scope)
+
+
+@cache
+def get_aws_lambda_token_provider(function_name: str) -> AzureTokenProvider:
+    """Return a cached Lambda token provider for the configured broker."""
+    return AWSLambdaTokenProvider(function_name)
 
 
 def build_apim_token_provider() -> AzureTokenProvider:
@@ -85,10 +163,13 @@ def build_apim_token_provider() -> AzureTokenProvider:
             settings.AZURE_APIM_CLIENT_SECRET,
             settings.AZURE_APIM_SCOPE,
         )
+    if settings.AZURE_APIM_AUTH_METHOD == "client_secret_lambda":
+        function_name = f"{settings.ENVIRONMENT}-evals-apim-token-broker"
+        return get_aws_lambda_token_provider(function_name)
     if settings.AZURE_APIM_AUTH_METHOD == "static_token":
         if not settings.AZURE_APIM_ACCESS_TOKEN:
             msg = "AZURE_APIM_ACCESS_TOKEN is required for azure_apim static_token auth"
             raise ValueError(msg)
         return AzureStaticTokenProvider(settings.AZURE_APIM_ACCESS_TOKEN)
-    msg = "AZURE_APIM_AUTH_METHOD is required, use either 'static_token' or 'client_secret'"
+    msg = "AZURE_APIM_AUTH_METHOD is required, use 'static_token', 'client_secret' or 'client_secret_lambda'"
     raise ValueError(msg)

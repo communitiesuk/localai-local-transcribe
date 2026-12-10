@@ -31,6 +31,7 @@ locals {
     "cloudtrail",
     "sns",
     "sqs",
+    "lambda",
   ]
 }
 
