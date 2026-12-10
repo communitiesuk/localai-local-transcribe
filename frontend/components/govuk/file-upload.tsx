@@ -6,6 +6,8 @@ type Props = {
   fileName?: string
   isDragging?: boolean
   onChoose: () => void
+  buttonId: string
+  labelId: string
   className?: string
   children?: React.ReactNode
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'>
@@ -14,6 +16,8 @@ export function GovukFileUpload({
   fileName,
   isDragging,
   onChoose,
+  buttonId,
+  labelId,
   className,
   children,
   ...rest
@@ -22,6 +26,8 @@ export function GovukFileUpload({
     <div {...rest} className={cn('govuk-file-upload-wrapper', className)}>
       <button
         type="button"
+        id={buttonId}
+        aria-labelledby={`${labelId} ${buttonId}-comma ${buttonId}`}
         onClick={onChoose}
         className={cn(
           'govuk-file-upload-button',
@@ -35,7 +41,9 @@ export function GovukFileUpload({
         >
           {fileName ?? 'No file chosen'}
         </span>
-        <span className="govuk-visually-hidden">, </span>
+        <span id={`${buttonId}-comma`} className="govuk-visually-hidden">
+          {', '}
+        </span>
         <span className="govuk-file-upload-button__pseudo-button-container">
           <span className="govuk-button govuk-button--secondary govuk-file-upload-button__pseudo-button">
             Choose file

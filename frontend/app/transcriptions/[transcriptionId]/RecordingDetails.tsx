@@ -207,6 +207,7 @@ export const RecordingDetails = ({
           path: { transcription_id: transcription.id },
         }),
       })
+      router.refresh()
       setBanner({
         variant: 'success',
         title: 'Success',

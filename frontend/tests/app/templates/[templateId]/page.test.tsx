@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { useQuery } from '@tanstack/react-query'
 import { ReactNode, startTransition, useEffect, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import EditTemplatePage from '@/app/templates/[templateId]/page'
-import CancelTemplateEditPage from '@/app/templates/[templateId]/cancel/page'
+import EditTemplatePageClient from '@/app/templates/[templateId]/edit-template-client'
+import CancelTemplateEditPageClient from '@/app/templates/[templateId]/cancel/cancel-edit-template-page-client'
 import { ServiceNav } from '@/components/layout/service-nav'
 import { LockNavigationProvider } from '@/hooks/use-lock-navigation-context'
 import { useTemplateDraftStore } from '@/stores/use-template-draft-store'
@@ -80,8 +80,6 @@ const template = {
   type: 'document',
 }
 
-const params = Promise.resolve({ templateId: TEMPLATE_ID })
-
 const TestApp = () => {
   const [path, setPath] = useState(currentPath)
   const pathname = path.split('?')[0]
@@ -93,8 +91,12 @@ const TestApp = () => {
   return (
     <LockNavigationProvider>
       <ServiceNav />
-      {pathname === EDIT_PATH && <EditTemplatePage params={params} />}
-      {pathname === CANCEL_PATH && <CancelTemplateEditPage params={params} />}
+      {pathname === EDIT_PATH && (
+        <EditTemplatePageClient templateId={TEMPLATE_ID} />
+      )}
+      {pathname === CANCEL_PATH && (
+        <CancelTemplateEditPageClient templateId={TEMPLATE_ID} />
+      )}
     </LockNavigationProvider>
   )
 }

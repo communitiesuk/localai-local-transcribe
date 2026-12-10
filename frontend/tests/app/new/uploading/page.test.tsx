@@ -1,7 +1,7 @@
 import { act, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useRouter } from 'next/navigation'
-import TranscriptionLoadingPage from '@/app/new/uploading/page'
+import TranscriptionLoadingPageClient from '@/app/new/uploading/transcription-loading-page-client'
 import { useUploadRecordingStore } from '@/stores/use-upload-recording-store'
 
 vi.mock('next/navigation', () => ({
@@ -35,7 +35,7 @@ describe('TranscriptionLoadingPage', () => {
       error: null,
     })
 
-    render(<TranscriptionLoadingPage />)
+    render(<TranscriptionLoadingPageClient />)
 
     act(() => {
       useUploadRecordingStore.setState({
@@ -60,7 +60,7 @@ describe('TranscriptionLoadingPage', () => {
       error: null,
     })
 
-    render(<TranscriptionLoadingPage />)
+    render(<TranscriptionLoadingPageClient />)
 
     expect(replace).toHaveBeenCalledWith('/')
     expect(push).not.toHaveBeenCalled()

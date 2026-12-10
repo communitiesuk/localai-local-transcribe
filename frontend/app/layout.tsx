@@ -18,7 +18,10 @@ import './govuk.scss'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'Local Transcribe',
+  title: {
+    default: 'Local Transcribe - GOV.UK',
+    template: '%s - Local Transcribe - GOV.UK',
+  },
   description: 'Summaries and transcriptions',
 }
 
@@ -33,6 +36,14 @@ export default async function RootLayout({
 
   const appContent = (
     <div className="govuk-modal-dialogue-inert-container">
+      <a
+        href="#main-content"
+        className="govuk-skip-link"
+        data-module="govuk-skip-link"
+      >
+        Skip to main content
+      </a>
+
       <Header />
       <ServiceNav />
       <div className="govuk-width-container">
@@ -55,14 +66,6 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`govuk-template ${inter.className}`}>
       <body className="govuk-template__body js-enabled govuk-frontend-supported">
-        <a
-          href="#main-content"
-          className="govuk-skip-link"
-          data-module="govuk-skip-link"
-        >
-          Skip to main content
-        </a>
-
         <TanstackQueryProvider>
           <LockNavigationProvider>
             <RouteWatcher />
