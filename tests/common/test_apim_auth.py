@@ -2,11 +2,15 @@ import asyncio
 import io
 import json
 import time
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from common.apim_auth import AWSLambdaTokenProvider, AzureClientSecretCredentialTokenProvider
+from common.apim_auth import (
+    AWSLambdaTokenProvider,
+    AzureClientSecretCredentialTokenProvider,
+    verify_apim_bearer_token,
+)
 
 
 @pytest.fixture
@@ -94,3 +98,16 @@ async def test_lambda_provider_refetches_after_invalidation():
     assert lambda_client.invoke.call_count == 2
     second_payload = lambda_client.invoke.call_args_list[1].kwargs["Payload"]
     assert json.loads(second_payload) == {"force_refresh": True}
+
+
+@pytest.mark.asyncio
+async def test_verify_apim_bearer_token_logs_success_without_token(caplog):
+    provider = AsyncMock()
+    provider.get_token.return_value = "secret-token"
+
+    with patch("common.apim_auth.build_apim_token_provider", return_value=provider), caplog.at_level("INFO"):
+        await verify_apim_bearer_token()
+
+    provider.get_token.assert_awaited_once()
+    assert "APIM AUTH SUCCESS: bearer token established" in caplog.text
+    assert "secret-token" not in caplog.text

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import time
 from abc import ABC, abstractmethod
 from functools import cache
@@ -13,6 +14,8 @@ from azure.identity.aio import ClientSecretCredential
 from common.settings import get_settings
 
 TOKEN_REFRESH_BUFFER_SECONDS = 300
+
+logger = logging.getLogger(__name__)
 
 
 class LambdaPayload(Protocol):
@@ -189,3 +192,16 @@ def build_apim_token_provider() -> AzureTokenProvider:
         return AzureStaticTokenProvider(settings.AZURE_APIM_ACCESS_TOKEN)
     msg = "AZURE_APIM_AUTH_METHOD is required, use 'static_token', 'client_secret' or 'client_secret_lambda'"
     raise ValueError(msg)
+
+
+async def verify_apim_bearer_token() -> None:
+    """Fetch an APIM bearer token and log successful authentication."""
+    provider = build_apim_token_provider()
+    await provider.get_token()
+    logger.info("APIM AUTH SUCCESS: bearer token established")
+
+
+if __name__ == "__main__":
+    # TODO(AIILG-1393): Remove this probe once the silver pipeline makes end-to-end APIM requests.
+    # https://mhclgdigital.atlassian.net/browse/AIILG-1393
+    asyncio.run(verify_apim_bearer_token())
