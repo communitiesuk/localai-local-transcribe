@@ -75,9 +75,30 @@ def test_handler_renews_token_before_expiry(token_broker, monkeypatch):
     assert urlopen.call_count == 2
 
 
+def test_handler_force_refreshes_cached_token(token_broker, monkeypatch):
+    monkeypatch.setattr(token_broker.time, "time", MagicMock(return_value=1_000))
+    urlopen = MagicMock(side_effect=[_entra_response("first-token"), _entra_response("second-token")])
+    monkeypatch.setattr(token_broker.urllib.request, "urlopen", urlopen)
+
+    first = token_broker.handler({}, None)
+    second = token_broker.handler({"force_refresh": True}, None)
+
+    assert first["access_token"] == "first-token"  # noqa: S105
+    assert second["access_token"] == "second-token"  # noqa: S105
+    assert urlopen.call_count == 2
+
+
 def test_handler_fails_when_client_secret_is_missing(token_broker):
     ssm = token_broker.boto3.client.return_value
     ssm.get_parameter.return_value = {}
 
     with pytest.raises(RuntimeError, match="client secret parameter did not contain a value"):
         token_broker.handler({}, None)
+
+
+def test_token_broker_invoke_policy_is_attached_to_silver_task_role():
+    token_broker_terraform = Path("terraform/modules/evals/token_broker.tf").read_text()
+
+    assert 'resource "aws_iam_role_policy_attachment" "invoke_token_broker"' in token_broker_terraform
+    assert "role       = local.silver_task_role_name" in token_broker_terraform
+    assert "policy_arn = aws_iam_policy.invoke_token_broker.arn" in token_broker_terraform

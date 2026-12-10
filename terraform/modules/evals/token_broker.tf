@@ -115,3 +115,8 @@ resource "aws_iam_policy" "invoke_token_broker" {
   description = "Allow eval tasks to request short-lived AI Gateway access tokens"
   policy      = data.aws_iam_policy_document.invoke_token_broker.json
 }
+
+resource "aws_iam_role_policy_attachment" "invoke_token_broker" {
+  role       = local.silver_task_role_name
+  policy_arn = aws_iam_policy.invoke_token_broker.arn
+}

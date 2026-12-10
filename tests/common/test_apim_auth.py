@@ -100,6 +100,8 @@ async def test_lambda_provider_refetches_after_invalidation():
 
     assert await provider.get_token() == "fresh-token"
     assert lambda_client.invoke.call_count == 2
+    second_payload = lambda_client.invoke.call_args_list[1].kwargs["Payload"]
+    assert json.loads(second_payload) == {"force_refresh": True}
 
 
 def test_build_provider_computes_lambda_function_name(monkeypatch):

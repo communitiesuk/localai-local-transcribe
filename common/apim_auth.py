@@ -82,15 +82,16 @@ class AWSLambdaTokenProvider:
         self._refresh_lock = asyncio.Lock()
         self._token: str | None = None
         self._expires_at = 0
+        self._force_refresh = False
 
     def _token_is_valid(self) -> bool:
         return bool(self._token and self._expires_at - TOKEN_REFRESH_BUFFER_SECONDS > int(time.time()))
 
-    def _invoke(self) -> tuple[str, int]:
+    def _invoke(self, force_refresh: bool) -> tuple[str, int]:
         response = self._lambda_client.invoke(
             FunctionName=self._function_name,
             InvocationType="RequestResponse",
-            Payload=b"{}",
+            Payload=json.dumps({"force_refresh": force_refresh}).encode(),
         )
         payload = response["Payload"].read()
         if response.get("FunctionError"):
@@ -118,13 +119,15 @@ class AWSLambdaTokenProvider:
         async with self._refresh_lock:
             if self._token_is_valid():
                 return self._token or ""
-            token, expires_at = await asyncio.to_thread(self._invoke)
+            token, expires_at = await asyncio.to_thread(self._invoke, self._force_refresh)
             self._token = token
             self._expires_at = expires_at
+            self._force_refresh = False
             return token
 
     async def invalidate_token(self) -> None:
         self._expires_at = 0
+        self._force_refresh = True
 
 
 @cache

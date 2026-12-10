@@ -81,10 +81,11 @@ def _request_token(credentials: dict[str, str]) -> tuple[str, int]:
     return access_token, int(time.time()) + expires_in
 
 
-def handler(_event: dict[str, object], _context: object) -> dict[str, str | int]:
+def handler(event: dict[str, object], _context: object) -> dict[str, str | int]:
     """Return a cached token, renewing it before it expires."""
     global _expires_at, _token
     now = int(time.time())
-    if not _token or now >= _expires_at - TOKEN_REFRESH_BUFFER_SECONDS:
+    force_refresh = event.get("force_refresh") is True
+    if force_refresh or not _token or now >= _expires_at - TOKEN_REFRESH_BUFFER_SECONDS:
         _token, _expires_at = _request_token(_load_credentials())
     return {"access_token": _token, "expires_at": _expires_at}
