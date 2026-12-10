@@ -133,6 +133,36 @@ describe('<SimpleEditor />', () => {
     })
     expect(onContentChange).not.toHaveBeenCalled()
   })
+
+  it('exposes its accessible name and read-only state', async () => {
+    const { rerender } = render(
+      <SimpleEditor
+        {...defaultProps}
+        initialContent="<p>Document content</p>"
+        onContentChange={vi.fn()}
+        isEditing={true}
+      />
+    )
+
+    const editor = await screen.findByRole('textbox', {
+      name: 'Document content',
+    })
+
+    expect(editor).toHaveAttribute('aria-readonly', 'false')
+
+    rerender(
+      <SimpleEditor
+        {...defaultProps}
+        initialContent="<p>Document content</p>"
+        onContentChange={vi.fn()}
+        isEditing={false}
+      />
+    )
+
+    await waitFor(() => {
+      expect(editor).toHaveAttribute('aria-readonly', 'true')
+    })
+  })
 })
 
 describe('<SimpleEditor /> citation behaviour', () => {
@@ -185,16 +215,16 @@ describe('<SimpleEditor /> citation behaviour', () => {
       <SimpleEditor
         {...citationProps}
         isEditing={true}
-        initialContent="<p>See [0] for details</p>"
+        initialContent="<p>See [0-1] for details</p>"
         onContentChange={vi.fn()}
       />
     )
-    const citation = await waitFor(() => screen.getByText('[0]'))
+    const citation = await waitFor(() => screen.getByText('[0-1]'))
     expect(citation).toHaveAttribute('role', 'button')
     expect(citation).toHaveAttribute('tabindex', '0')
     expect(citation).toHaveAttribute(
       'aria-label',
-      'View citation 0 in transcript'
+      'View citation 0-1 in transcript'
     )
   })
 

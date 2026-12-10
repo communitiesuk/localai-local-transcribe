@@ -234,6 +234,11 @@ const ControlledEditor = ({
 }) => {
   const editor = useEditor({
     extensions: [StarterKit],
+    editorProps: {
+      attributes: {
+        'aria-label': 'Template content',
+      },
+    },
     onUpdate: ({ editor }) => {
       onChange(editor.getHTML())
     },

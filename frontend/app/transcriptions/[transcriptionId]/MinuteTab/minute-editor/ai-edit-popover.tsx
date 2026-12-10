@@ -4,6 +4,7 @@ import {
   GovukButton,
   GovukList,
   GovukListItem,
+  GovukLabel,
   GovukModalDialogue,
   GovukModalDialogueActions,
   GovukNotificationBanner,
@@ -101,9 +102,9 @@ export const AiEditPopover = ({
             <GovukListItem>reordering content</GovukListItem>
             <GovukListItem>making the tone more or less formal</GovukListItem>
           </GovukList>
-          <p className="govuk-hint">
+          <GovukLabel htmlFor="ai-edit-instruction">
             Describe what changes you&apos;d like to make to your document
-          </p>
+          </GovukLabel>
           <GovukTextarea
             id="ai-edit-instruction"
             {...form.register('instruction')}
