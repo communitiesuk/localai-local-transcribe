@@ -3,9 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SupportPage, { metadata as supportMetadata } from '@/app/support/page'
 import { generateMetadata } from '@/app/transcriptions/[transcriptionId]/layout'
 import { headers } from 'next/headers'
+import { getServerFeatureFlag } from '@/lib/feature-flags'
 
 vi.mock('next/headers', () => ({
   headers: vi.fn(),
+}))
+
+vi.mock('@/lib/feature-flags', () => ({
+  getServerFeatureFlag: vi.fn(),
 }))
 
 vi.mock(
@@ -18,10 +23,11 @@ vi.mock(
 describe('page titles', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
+    vi.mocked(getServerFeatureFlag).mockResolvedValue(false)
   })
 
-  it('uses the page heading as the title for a static route', () => {
-    render(<SupportPage />)
+  it('uses the page heading as the title for a static route', async () => {
+    render(await SupportPage())
 
     expect(supportMetadata.title).toBe(
       screen.getByRole('heading', { level: 1 }).textContent
