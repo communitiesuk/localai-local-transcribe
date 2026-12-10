@@ -14,6 +14,7 @@ const notifyAndReturnHome = (
   href: string
 ) => {
   setBanner({ ...banner, link: { text: 'click to view', href } })
+  document.title = 'Local Transcribe - GOV.UK'
   router.push('/')
 }
 

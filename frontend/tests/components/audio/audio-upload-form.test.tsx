@@ -55,6 +55,27 @@ describe('<AudioUploadForm />', () => {
       'audio_upload_requested'
     )
   })
+
+  it('hides the native file input, so one control is exposed for choosing a file', () => {
+    render(<AudioUploadForm />)
+
+    expect(document.querySelector('input[type="file"]')).not.toBeVisible()
+    expect(
+      screen.getByRole('button', { name: /Choose file/ })
+    ).toBeInTheDocument()
+  })
+
+  it('names the choose file control from the label on the field', () => {
+    render(<AudioUploadForm />)
+
+    expect(
+      screen.getByLabelText('Upload a file', { selector: 'input' })
+    ).toHaveAttribute('type', 'file')
+    expect(
+      screen.getByRole('button', { name: /^Upload a file/ })
+    ).toBeInTheDocument()
+  })
+
   const dropFile = (file: File) => {
     const dropzone = document.querySelector(
       '.govuk-file-upload-wrapper'

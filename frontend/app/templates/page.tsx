@@ -1,6 +1,11 @@
+import type { Metadata } from 'next'
 import { UserTemplatesList } from '@/app/templates/components/user-templates-list'
 import { BannerNotification } from '@/components/banner-notification'
 import { GovukButtonLink, GovukHeading } from '@/components/govuk'
+
+export const metadata: Metadata = {
+  title: 'Manage templates',
+}
 
 export default function TemplatesPage() {
   return (

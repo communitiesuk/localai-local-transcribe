@@ -158,13 +158,13 @@ AWS AppConfig's `AWS.AppConfig.FeatureFlags` format only allows three top-level 
 ```json
 {
   "flags": {
-    "offline_recordings": {
-      "name": "offline_recordings",
+    "offline_recordings_enabled": {
+      "name": "offline_recordings_enabled",
       "description": "Offline recordings feature flag"
     }
   },
   "values": {
-    "offline_recordings": {
+    "offline_recordings_enabled": {
       "enabled": false
     }
   },

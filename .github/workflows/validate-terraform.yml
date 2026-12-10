@@ -70,7 +70,6 @@ jobs:
       environment: development
     secrets:
       aws-account-id: ${{ secrets.DEV_AWS_ACCOUNT_ID }}
-      alarm-email-address: ${{ secrets.DEV_ALARM_EMAIL_ADDRESS }}
       alarm-email-addresses: ${{ secrets.DEV_ALARM_EMAIL_ADDRESSES }}
     permissions:
       contents: read
@@ -88,7 +87,6 @@ jobs:
       github-environment: plan-staging
     secrets:
       aws-account-id: ${{ secrets.STAGING_AWS_ACCOUNT_ID }}
-      alarm-email-address: ${{ secrets.STAGING_ALARM_EMAIL_ADDRESS }}
       alarm-email-addresses: ${{ secrets.STAGING_ALARM_EMAIL_ADDRESSES }}
     permissions:
       contents: read
@@ -104,7 +102,6 @@ jobs:
       github-environment: plan-production
     secrets:
       aws-account-id: ${{ secrets.PROD_AWS_ACCOUNT_ID }}
-      alarm-email-address: ${{ secrets.PROD_ALARM_EMAIL_ADDRESS }}
       alarm-email-addresses: ${{ secrets.PROD_ALARM_EMAIL_ADDRESSES }}
     permissions:
       contents: read

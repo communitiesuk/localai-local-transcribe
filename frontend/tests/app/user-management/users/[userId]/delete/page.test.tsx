@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import UserPageDelete from '@/app/user-management/users/[userId]/delete/page'
+import UserPageDeleteClient from '@/app/user-management/users/[userId]/delete/user-page-delete-client'
 import { useBannerStore } from '@/stores/use-banner-store'
 
 vi.mock('@/lib/client/@tanstack/react-query.gen', () => ({
@@ -58,7 +58,7 @@ const targetUser = {
   organisation_id: 'org-1',
 }
 
-describe('<UserPageDelete />', () => {
+describe('<UserPageDeleteClient />', () => {
   beforeEach(() => {
     vi.clearAllMocks()
 
@@ -87,15 +87,13 @@ describe('<UserPageDelete />', () => {
     )
   })
 
-  const renderPage = async (userId = 'user-1') => {
-    await act(async () =>
-      render(<UserPageDelete params={Promise.resolve({ userId })} />)
-    )
+  const renderPage = (userId = 'user-1') => {
+    render(<UserPageDeleteClient userId={userId} />)
   }
 
   it('redirects to user management with the deleted user organisation selected after deleting', async () => {
     const user = userEvent.setup()
-    await renderPage()
+    renderPage()
 
     await user.click(screen.getByRole('button', { name: 'Delete account' }))
 
@@ -107,7 +105,7 @@ describe('<UserPageDelete />', () => {
   })
 
   it('renders the cancel link without a visited-state colour', async () => {
-    await renderPage()
+    renderPage()
 
     const cancelLink = screen.getByRole('link', { name: 'Cancel' })
     expect(cancelLink).toHaveAttribute('href', '/user-management/users/user-1')

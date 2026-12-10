@@ -16,8 +16,6 @@ on:
     secrets:
       aws-account-id:
         required: true
-      alarm-email-address:
-        required: false
       alarm-email-addresses:
         required: false
       slack-webhook-url:
@@ -133,7 +131,6 @@ jobs:
       - name: Terraform plan
         id: plan
         env:
-          TF_VAR_alarm_email_address: ${{ secrets.alarm-email-address }}
           TF_VAR_alarm_email_addresses: ${{ secrets.alarm-email-addresses || '{}' }}
           TF_VAR_loadtest_services_running: ${{ inputs.loadtest-services-running }}
 
@@ -175,7 +172,6 @@ jobs:
 
       - name: Terraform apply
         env:
-          TF_VAR_alarm_email_address: ${{ secrets.alarm-email-address }}
           TF_VAR_alarm_email_addresses: ${{ secrets.alarm-email-addresses || '{}' }}
           TF_VAR_loadtest_services_running: ${{ inputs.loadtest-services-running }}
         run: terraform apply -auto-approve -input=false -var="image_tag=${{ github.sha }}"

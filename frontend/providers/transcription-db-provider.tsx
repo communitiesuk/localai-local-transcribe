@@ -8,7 +8,7 @@ import {
   useEffect,
   useState,
 } from 'react'
-import { OFFLINE_RECORDINGS_ENABLED } from '@/lib/constants'
+import { useFeatureFlag } from '@/hooks/use-feature-flags'
 
 // Define the type for recording items
 export type RecordingDbItem = {
@@ -178,8 +178,11 @@ const noopRecordingDbContext: RecordingDbContextType = {
 
 export function useRecordingDb() {
   const context = useContext(RecordingDbContext)
+  const { enabled: offlineRecordingsEnabled } = useFeatureFlag(
+    'offline_recordings_enabled'
+  )
   if (context === undefined) {
-    if (!OFFLINE_RECORDINGS_ENABLED) {
+    if (!offlineRecordingsEnabled) {
       return noopRecordingDbContext
     }
     throw new Error('useRecordingDb must be used within a RecordingDbProvider')

@@ -1,37 +1,16 @@
-'use client'
+import type { Metadata } from 'next'
+import CancelTemplateEditPageClient from './cancel-edit-template-page-client'
 
-import { ConfirmationInterstitial } from '@/components/confirmation-interstitial'
-import { useTemplateDraftStore } from '@/stores/use-template-draft-store'
-import { useRouter } from 'next/navigation'
-import { use } from 'react'
-import { useDestination } from '@/hooks/use-destination'
-
-export default function CancelTemplateEditPage(props: {
+type Props = {
   params: Promise<{ templateId: string }>
-}) {
-  const { templateId } = use(props.params)
+}
 
-  const destination = useDestination('/templates')
+export const metadata: Metadata = {
+  title: 'Cancel template edit',
+}
 
-  const router = useRouter()
-  const clearDraft = useTemplateDraftStore((store) => store.clearDraft)
+export default async function CancelTemplateEditPage({ params }: Props) {
+  const { templateId } = await params
 
-  const handleDiscard = () => {
-    clearDraft()
-    router.push(destination)
-  }
-
-  return (
-    <ConfirmationInterstitial
-      title="Are you sure you want to discard your changes?"
-      actionLabel="Discard"
-      actionVariant="warning"
-      onAction={handleDiscard}
-      cancelHref={`/templates/${templateId}`}
-    >
-      <p className="govuk-body">
-        If you continue, your changes to this template will not be saved.
-      </p>
-    </ConfirmationInterstitial>
-  )
+  return <CancelTemplateEditPageClient templateId={templateId} />
 }
