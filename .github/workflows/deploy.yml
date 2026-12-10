@@ -15,7 +15,7 @@ on:
           - staging
           - production
           - loadtest
-      environment-running:
+      loadtest-services-running:
         description: "loadtest only: run the ECS services. Leave unticked to scale them to zero"
         required: false
         type: boolean
@@ -75,7 +75,7 @@ jobs:
     uses: ./.github/workflows/deploy-base.yml
     with:
       environment: ${{ inputs.environment }}
-      environment-running: ${{ inputs.environment-running }}
+      loadtest-services-running: ${{ inputs.loadtest-services-running }}
     secrets:
       aws-account-id: ${{ secrets.LOADTEST_AWS_ACCOUNT_ID }}
       alarm-email-addresses: ${{ secrets.LOADTEST_ALARM_EMAIL_ADDRESSES }}

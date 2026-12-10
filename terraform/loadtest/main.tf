@@ -43,7 +43,7 @@ locals {
   )
 
   # Scales every ECS service to zero so the environment is cheap between runs.
-  ecs_desired_counts = var.environment_running ? {
+  ecs_desired_counts = var.loadtest_services_running ? {
     frontend = var.frontend_task_desired_count
     backend  = var.backend_task_desired_count
     worker   = var.worker_task_desired_count

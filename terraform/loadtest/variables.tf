@@ -33,26 +33,26 @@ variable "maintenance_mode_on" {
   default     = false
 }
 
-variable "environment_running" {
-  description = "Whether a load test is running. False scales every ECS service to zero so the environment is cheap at rest. Set through the deploy workflow's environment-running input, not by an ad-hoc apply"
+variable "loadtest_services_running" {
+  description = "Whether the three ECS services should run. False scales them to zero so the environment is cheaper at rest - RDS, the bastion and the NAT gateways are unaffected and keep billing. Set through the deploy workflow's loadtest-services-running input, not by an ad-hoc apply"
   type        = bool
   default     = false
 }
 
 variable "frontend_task_desired_count" {
-  description = "Target number of frontend tasks when environment_running is true - matches prod"
+  description = "Target number of frontend tasks when loadtest_services_running is true - matches prod"
   type        = number
   default     = 1
 }
 
 variable "backend_task_desired_count" {
-  description = "Target number of backend tasks when environment_running is true - matches prod"
+  description = "Target number of backend tasks when loadtest_services_running is true - matches prod"
   type        = number
   default     = 1
 }
 
 variable "worker_task_desired_count" {
-  description = "Target number of worker tasks when environment_running is true - matches prod"
+  description = "Target number of worker tasks when loadtest_services_running is true - matches prod"
   type        = number
   default     = 2
 }
