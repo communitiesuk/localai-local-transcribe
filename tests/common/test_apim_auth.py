@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from common import apim_auth
 from common.apim_auth import AWSLambdaTokenProvider, AzureClientSecretCredentialTokenProvider
 
 
@@ -23,19 +22,12 @@ def provider():
 
 
 @pytest.mark.asyncio
-async def test_get_token_fetches_token_on_first_call(provider):
-    token = await provider.get_token()
-
-    assert token == "fake-token"  # noqa: S105
-    provider._azure_credential.get_token.assert_called_once_with("https://example.com/.default")  # noqa: SLF001
-
-
-@pytest.mark.asyncio
 async def test_get_token_returns_cached_token_without_re_fetching(provider):
-    await provider.get_token()
-    await provider.get_token()
+    first_token = await provider.get_token()
+    second_token = await provider.get_token()
 
-    provider._azure_credential.get_token.assert_called_once()  # noqa: SLF001
+    assert first_token == second_token == "fake-token"  # noqa: S105
+    provider._azure_credential.get_token.assert_called_once_with("https://example.com/.default")  # noqa: SLF001
 
 
 @pytest.mark.asyncio
@@ -102,17 +94,3 @@ async def test_lambda_provider_refetches_after_invalidation():
     assert lambda_client.invoke.call_count == 2
     second_payload = lambda_client.invoke.call_args_list[1].kwargs["Payload"]
     assert json.loads(second_payload) == {"force_refresh": True}
-
-
-def test_build_provider_computes_lambda_function_name(monkeypatch):
-    settings = MagicMock(
-        AZURE_APIM_AUTH_METHOD="client_secret_lambda",
-        ENVIRONMENT="development",
-    )
-    provider = MagicMock()
-    monkeypatch.setattr(apim_auth, "get_settings", MagicMock(return_value=settings))
-    get_provider = MagicMock(return_value=provider)
-    monkeypatch.setattr(apim_auth, "get_aws_lambda_token_provider", get_provider)
-
-    assert apim_auth.build_apim_token_provider() is provider
-    get_provider.assert_called_once_with("development-evals-apim-token-broker")

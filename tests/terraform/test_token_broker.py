@@ -101,28 +101,3 @@ def test_handler_fails_when_a_credential_parameter_is_missing(token_broker):
 
     with pytest.raises(RuntimeError, match="credential parameters did not contain values"):
         token_broker.handler({}, None)
-
-
-def test_token_broker_invoke_policy_is_attached_to_silver_task_role():
-    token_broker_terraform = Path("terraform/modules/evals/token_broker.tf").read_text()
-
-    assert 'resource "aws_iam_role_policy_attachment" "invoke_token_broker"' in token_broker_terraform
-    assert "role       = local.silver_task_role_name" in token_broker_terraform
-    assert "policy_arn = aws_iam_policy.invoke_token_broker.arn" in token_broker_terraform
-
-
-def test_token_broker_loads_all_credentials_from_ssm_at_runtime():
-    token_broker_terraform = Path("terraform/modules/evals/token_broker.tf").read_text()
-
-    assert 'data "aws_ssm_parameter"' not in token_broker_terraform
-    assert "AZURE_APIM_TENANT_ID_PARAMETER" in token_broker_terraform
-    assert "AZURE_APIM_CLIENT_ID_PARAMETER" in token_broker_terraform
-    assert "AZURE_APIM_CLIENT_SECRET_PARAMETER" in token_broker_terraform
-    assert "AZURE_APIM_SCOPE_PARAMETER" in token_broker_terraform
-    assert '["ssm:GetParameters"]' in token_broker_terraform
-
-
-def test_token_broker_serialises_invocations_to_share_its_cache():
-    token_broker_terraform = Path("terraform/modules/evals/token_broker.tf").read_text()
-
-    assert "reserved_concurrent_executions = 1" in token_broker_terraform

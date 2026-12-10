@@ -7,20 +7,30 @@ import os
 import time
 import urllib.error
 import urllib.request
+from typing import Final
 from urllib.parse import urlencode
 
 import boto3
 
-TOKEN_REFRESH_BUFFER_SECONDS = 300
-CREDENTIAL_PARAMETER_ENVIRONMENT = {
-    "tenant_id": "AZURE_APIM_TENANT_ID_PARAMETER",
-    "client_id": "AZURE_APIM_CLIENT_ID_PARAMETER",
-    "client_secret": "AZURE_APIM_CLIENT_SECRET_PARAMETER",
-    "scope": "AZURE_APIM_SCOPE_PARAMETER",
-}
+TOKEN_REFRESH_BUFFER_SECONDS: Final = 300
 
-_token: str | None = None
-_expires_at = 0
+
+class TokenCache:
+    __slots__ = ("expires_at", "token")
+
+    def __init__(self) -> None:
+        self.token: str | None = None
+        self.expires_at = 0
+
+    def is_valid(self, now: int) -> bool:
+        return bool(self.token and now < self.expires_at - TOKEN_REFRESH_BUFFER_SECONDS)
+
+    def update(self, token: str, expires_at: int) -> None:
+        self.token = token
+        self.expires_at = expires_at
+
+
+_token_cache = TokenCache()
 
 
 def _required_environment(name: str) -> str:
@@ -33,8 +43,10 @@ def _required_environment(name: str) -> str:
 
 def _load_credentials() -> dict[str, str]:
     parameter_names = {
-        credential_name: _required_environment(environment_name)
-        for credential_name, environment_name in CREDENTIAL_PARAMETER_ENVIRONMENT.items()
+        "tenant_id": _required_environment("AZURE_APIM_TENANT_ID_PARAMETER"),
+        "client_id": _required_environment("AZURE_APIM_CLIENT_ID_PARAMETER"),
+        "client_secret": _required_environment("AZURE_APIM_CLIENT_SECRET_PARAMETER"),
+        "scope": _required_environment("AZURE_APIM_SCOPE_PARAMETER"),
     }
     response = boto3.client("ssm").get_parameters(
         Names=list(parameter_names.values()),
@@ -98,9 +110,11 @@ def _request_token(credentials: dict[str, str]) -> tuple[str, int]:
 
 def handler(event: dict[str, object], _context: object) -> dict[str, str | int]:
     """Return a cached token, renewing it before it expires."""
-    global _expires_at, _token
     now = int(time.time())
     force_refresh = event.get("force_refresh") is True
-    if force_refresh or not _token or now >= _expires_at - TOKEN_REFRESH_BUFFER_SECONDS:
-        _token, _expires_at = _request_token(_load_credentials())
-    return {"access_token": _token, "expires_at": _expires_at}
+    if force_refresh or not _token_cache.is_valid(now):
+        _token_cache.update(*_request_token(_load_credentials()))
+    if _token_cache.token is None:
+        msg = "Token cache was not populated"
+        raise RuntimeError(msg)
+    return {"access_token": _token_cache.token, "expires_at": _token_cache.expires_at}
