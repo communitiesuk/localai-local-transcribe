@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import time
 from abc import ABC, abstractmethod
 from functools import cache
@@ -194,9 +195,9 @@ def build_apim_token_provider() -> AzureTokenProvider:
     raise ValueError(msg)
 
 
-async def verify_apim_bearer_token() -> None:
+async def verify_apim_bearer_token(function_name: str) -> None:
     """Fetch an APIM bearer token and log successful authentication."""
-    provider = build_apim_token_provider()
+    provider = get_aws_lambda_token_provider(function_name)
     await provider.get_token()
     logger.info("APIM AUTH SUCCESS: bearer token established")
 
@@ -204,4 +205,4 @@ async def verify_apim_bearer_token() -> None:
 if __name__ == "__main__":
     # TODO(AIILG-1393): Remove this probe once the silver pipeline makes end-to-end APIM requests.
     # https://mhclgdigital.atlassian.net/browse/AIILG-1393
-    asyncio.run(verify_apim_bearer_token())
+    asyncio.run(verify_apim_bearer_token(os.environ["APIM_TOKEN_BROKER_FUNCTION_NAME"]))

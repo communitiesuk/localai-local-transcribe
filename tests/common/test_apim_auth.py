@@ -105,9 +105,13 @@ async def test_verify_apim_bearer_token_logs_success_without_token(caplog):
     provider = AsyncMock()
     provider.get_token.return_value = "secret-token"
 
-    with patch("common.apim_auth.build_apim_token_provider", return_value=provider), caplog.at_level("INFO"):
-        await verify_apim_bearer_token()
+    with (
+        patch("common.apim_auth.get_aws_lambda_token_provider", return_value=provider) as get_provider,
+        caplog.at_level("INFO"),
+    ):
+        await verify_apim_bearer_token("token-broker")
 
+    get_provider.assert_called_once_with("token-broker")
     provider.get_token.assert_awaited_once()
     assert "APIM AUTH SUCCESS: bearer token established" in caplog.text
     assert "secret-token" not in caplog.text

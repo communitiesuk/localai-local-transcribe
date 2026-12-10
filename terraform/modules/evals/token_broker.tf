@@ -120,6 +120,6 @@ resource "aws_iam_policy" "invoke_token_broker" {
 }
 
 resource "aws_iam_role_policy_attachment" "invoke_token_broker" {
-  role       = local.silver_task_role_name
+  role       = aws_iam_role.silver_task.name
   policy_arn = aws_iam_policy.invoke_token_broker.arn
 }
