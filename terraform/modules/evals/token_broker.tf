@@ -16,36 +16,22 @@ data "archive_file" "token_broker" {
   output_path = "${path.module}/lambda/token_broker.zip"
 }
 
-data "aws_ssm_parameter" "azure_apim_tenant_id" {
-  name            = var.azure_apim_tenant_id_parameter_arn
-  with_decryption = true
-}
-
-data "aws_ssm_parameter" "azure_apim_client_id" {
-  name            = var.azure_apim_client_id_parameter_arn
-  with_decryption = true
-}
-
-data "aws_ssm_parameter" "azure_apim_scope" {
-  name            = var.azure_apim_scope_parameter_arn
-  with_decryption = true
-}
-
 resource "aws_lambda_function" "token_broker" {
-  function_name    = local.token_broker_function_name
-  filename         = data.archive_file.token_broker.output_path
-  source_code_hash = data.archive_file.token_broker.output_base64sha256
-  handler          = "token_broker.handler"
-  runtime          = "python3.12"
-  timeout          = 15
-  role             = aws_iam_role.token_broker.arn
+  function_name                  = local.token_broker_function_name
+  filename                       = data.archive_file.token_broker.output_path
+  source_code_hash               = data.archive_file.token_broker.output_base64sha256
+  handler                        = "token_broker.handler"
+  runtime                        = "python3.12"
+  timeout                        = 15
+  reserved_concurrent_executions = 1
+  role                           = aws_iam_role.token_broker.arn
 
   environment {
     variables = {
-      AZURE_APIM_TENANT_ID               = data.aws_ssm_parameter.azure_apim_tenant_id.value
-      AZURE_APIM_CLIENT_ID               = data.aws_ssm_parameter.azure_apim_client_id.value
+      AZURE_APIM_TENANT_ID_PARAMETER     = var.azure_apim_tenant_id_parameter_arn
+      AZURE_APIM_CLIENT_ID_PARAMETER     = var.azure_apim_client_id_parameter_arn
       AZURE_APIM_CLIENT_SECRET_PARAMETER = var.azure_apim_client_secret_parameter_arn
-      AZURE_APIM_SCOPE                   = data.aws_ssm_parameter.azure_apim_scope.value
+      AZURE_APIM_SCOPE_PARAMETER         = var.azure_apim_scope_parameter_arn
     }
   }
 
@@ -69,9 +55,14 @@ resource "aws_iam_role" "token_broker" {
 
 data "aws_iam_policy_document" "token_broker" {
   statement {
-    sid       = "ReadAPIMClientSecret"
-    actions   = ["ssm:GetParameter"]
-    resources = [var.azure_apim_client_secret_parameter_arn]
+    sid     = "ReadAPIMClientCredentials"
+    actions = ["ssm:GetParameters"]
+    resources = [
+      var.azure_apim_tenant_id_parameter_arn,
+      var.azure_apim_client_id_parameter_arn,
+      var.azure_apim_client_secret_parameter_arn,
+      var.azure_apim_scope_parameter_arn,
+    ]
   }
 
   statement {

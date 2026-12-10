@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from common.services.transcription_services import azure_stt_base
 from common.services.transcription_services.azure_stt_base import convert_to_dialogue_entries
 
 
@@ -61,6 +62,31 @@ def test_phrase_order_is_preserved():
 
 def test_no_phrases_yields_no_entries():
     assert convert_to_dialogue_entries([]) == []
+
+
+@pytest.mark.parametrize(
+    ("environment", "aws_region", "expected"),
+    [
+        ("development", "eu-west-2", True),
+        ("local", "eu-west-2", False),
+        ("development", None, False),
+    ],
+)
+def test_lambda_auth_availability_requires_aws_runtime_configuration(monkeypatch, environment, aws_region, expected):
+    settings = type(
+        "Settings",
+        (),
+        {
+            "AZURE_APIM_URL": "https://example.test",
+            "AZURE_APIM_SUBSCRIPTION_KEY": "subscription-key",
+            "AZURE_APIM_AUTH_METHOD": "client_secret_lambda",
+            "ENVIRONMENT": environment,
+            "AWS_REGION": aws_region,
+        },
+    )()
+    monkeypatch.setattr(azure_stt_base, "settings", settings)
+
+    assert azure_stt_base.stt_is_available() is expected
 
 
 @pytest.mark.parametrize("missing", ["speaker", "text", "offsetMilliseconds", "durationMilliseconds"])

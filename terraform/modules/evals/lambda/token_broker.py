@@ -12,6 +12,12 @@ from urllib.parse import urlencode
 import boto3
 
 TOKEN_REFRESH_BUFFER_SECONDS = 300
+CREDENTIAL_PARAMETER_ENVIRONMENT = {
+    "tenant_id": "AZURE_APIM_TENANT_ID_PARAMETER",
+    "client_id": "AZURE_APIM_CLIENT_ID_PARAMETER",
+    "client_secret": "AZURE_APIM_CLIENT_SECRET_PARAMETER",
+    "scope": "AZURE_APIM_SCOPE_PARAMETER",
+}
 
 _token: str | None = None
 _expires_at = 0
@@ -26,22 +32,31 @@ def _required_environment(name: str) -> str:
 
 
 def _load_credentials() -> dict[str, str]:
-    credentials = {
-        "tenant_id": _required_environment("AZURE_APIM_TENANT_ID"),
-        "client_id": _required_environment("AZURE_APIM_CLIENT_ID"),
-        "scope": _required_environment("AZURE_APIM_SCOPE"),
+    parameter_names = {
+        credential_name: _required_environment(environment_name)
+        for credential_name, environment_name in CREDENTIAL_PARAMETER_ENVIRONMENT.items()
     }
-    secret_parameter = _required_environment("AZURE_APIM_CLIENT_SECRET_PARAMETER")
-    response = boto3.client("ssm").get_parameter(
-        Name=secret_parameter,
+    response = boto3.client("ssm").get_parameters(
+        Names=list(parameter_names.values()),
         WithDecryption=True,
     )
-    parameter = response.get("Parameter")
-    if not isinstance(parameter, dict) or not isinstance(parameter.get("Value"), str):
-        msg = "The APIM client secret parameter did not contain a value"
+    parameters = response.get("Parameters")
+    values_by_name: dict[str, str] = {}
+    if isinstance(parameters, list):
+        for parameter in parameters:
+            if not isinstance(parameter, dict):
+                continue
+            name = parameter.get("Name")
+            value = parameter.get("Value")
+            if isinstance(name, str) and isinstance(value, str):
+                values_by_name[name] = value
+
+    if any(parameter_name not in values_by_name for parameter_name in parameter_names.values()):
+        msg = "One or more APIM credential parameters did not contain values"
         raise RuntimeError(msg)
-    credentials["client_secret"] = parameter["Value"]
-    return credentials
+    return {
+        credential_name: values_by_name[parameter_name] for credential_name, parameter_name in parameter_names.items()
+    }
 
 
 def _request_token(credentials: dict[str, str]) -> tuple[str, int]:

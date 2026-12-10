@@ -55,7 +55,9 @@ def stt_is_available() -> bool:
         )
     if settings.AZURE_APIM_AUTH_METHOD == "static_token":
         return bool(settings.AZURE_APIM_ACCESS_TOKEN)
-    return settings.AZURE_APIM_AUTH_METHOD == "client_secret_lambda"
+    if settings.AZURE_APIM_AUTH_METHOD == "client_secret_lambda":
+        return bool(settings.AWS_REGION and settings.ENVIRONMENT != "local")
+    return False
 
 
 def convert_to_dialogue_entries(phrases: list[dict[str, Any]]) -> list[DialogueEntry]:
