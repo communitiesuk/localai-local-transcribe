@@ -3,7 +3,10 @@
 import {
   GovukButton,
   GovukButtonGroup,
+  GovukFieldset,
   GovukHeading,
+  GovukHint,
+  GovukLegend,
   GovukRadios,
 } from '@/components/govuk'
 import { Minute, TranscriptionGetResponse } from '@/lib/client'
@@ -22,7 +25,7 @@ import {
 import { useBannerStore } from '@/stores/use-banner-store'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LoaderCircle } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { MinuteEditor } from '@/app/transcriptions/[transcriptionId]/MinuteTab/minute-editor/minute-editor'
 
 enum DocumentGenerationState {
@@ -75,6 +78,7 @@ export const NewDocumentTab = ({
   onActivityChange?: (busy: boolean) => void
   onCitationClicked?: (citationIndex: number) => void
 }) => {
+  const templateRadiosId = useId()
   const [selectedValue, setSelectedValue] = useState('')
   const [createdMinuteId, setCreatedMinuteId] = useState<string | null>(null)
   const [createdTemplateName, setCreatedTemplateName] = useState('')
@@ -228,22 +232,26 @@ export const NewDocumentTab = ({
 
   return (
     <div>
-      <GovukHeading as="h2" size="m">
-        Choose a document template
-      </GovukHeading>
-      <p className="govuk-body govuk-hint">
-        Choose a template style for your conversation
-      </p>
-      <GovukRadios
-        name="document-template"
-        value={selectedValue}
-        onChange={setSelectedValue}
-        options={sortedTemplates.map((template) => ({
-          label: template.name,
-          value: templateValue(template),
-          hint: template.description,
-        }))}
-      />
+      <GovukFieldset aria-describedby={`${templateRadiosId}-hint`}>
+        <GovukLegend size="m">
+          <GovukHeading as="h2" size="m" className="govuk-!-margin-bottom-0">
+            Choose a document template
+          </GovukHeading>
+        </GovukLegend>
+        <GovukHint id={`${templateRadiosId}-hint`}>
+          Choose a template style for your conversation
+        </GovukHint>
+        <GovukRadios
+          name={`document-template-${templateRadiosId}`}
+          value={selectedValue}
+          onChange={setSelectedValue}
+          options={sortedTemplates.map((template) => ({
+            label: template.name,
+            value: templateValue(template),
+            hint: template.description,
+          }))}
+        />
+      </GovukFieldset>
       <GovukButtonGroup className="govuk-!-margin-top-4">
         <GovukButton
           type="button"

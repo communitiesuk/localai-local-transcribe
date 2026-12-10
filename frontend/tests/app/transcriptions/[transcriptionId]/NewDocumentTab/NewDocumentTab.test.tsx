@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { NewDocumentTab } from '@/app/transcriptions/[transcriptionId]/NewDocumentTab/NewDocumentTab'
@@ -158,6 +158,33 @@ beforeEach(() => {
 })
 
 describe('<NewDocumentTab />', () => {
+  it('groups the radios under the heading and links the help text to the group', () => {
+    renderTab()
+
+    const group = screen.getByRole('group', {
+      name: 'Choose a document template',
+    })
+
+    expect(group).toHaveAccessibleDescription(
+      'Choose a template style for your conversation'
+    )
+    expect(
+      within(group).getByRole('radio', { name: /General summary/ })
+    ).toBeInTheDocument()
+  })
+
+  it('keeps the radios separate when two new document tabs are open', () => {
+    renderTab()
+    renderTab()
+
+    const [first, second] = screen.getAllByRole('radio', {
+      name: /General summary/,
+    })
+
+    expect(first.getAttribute('name')).not.toBe(second.getAttribute('name'))
+    expect(first.id).not.toBe(second.id)
+  })
+
   it('renders the template chooser with heading, help text and the templates', () => {
     renderTab()
     expect(
