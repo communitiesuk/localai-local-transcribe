@@ -25,6 +25,7 @@ resource "aws_lambda_function" "token_broker" {
   timeout                        = 15
   reserved_concurrent_executions = 1
   role                           = aws_iam_role.token_broker.arn
+  kms_key_arn                    = aws_kms_key.evals.arn
 
   environment {
     variables = {
@@ -73,6 +74,17 @@ data "aws_iam_policy_document" "token_broker" {
       test     = "StringEquals"
       variable = "kms:ViaService"
       values   = ["ssm.${data.aws_region.current.region}.amazonaws.com"]
+    }
+  }
+
+  statement {
+    sid       = "DecryptLambdaEnvironment"
+    actions   = ["kms:Decrypt"]
+    resources = [aws_kms_key.evals.arn]
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["lambda.${data.aws_region.current.region}.amazonaws.com"]
     }
   }
 
