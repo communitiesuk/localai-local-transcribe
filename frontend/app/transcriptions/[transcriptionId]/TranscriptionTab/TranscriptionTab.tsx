@@ -1,7 +1,12 @@
 import { SpeakerEditor } from '@/app/transcriptions/[transcriptionId]/TranscriptionTab/SpeakerEditor'
 import { SpeakerNameInlineEditor } from '@/app/transcriptions/[transcriptionId]/TranscriptionTab/SpeakerNameInlineEditor'
 import { TranscriptionTextArea } from '@/app/transcriptions/[transcriptionId]/TranscriptionTab/TranscriptionTextArea'
-import { GovukButton, GovukButtonGroup } from '@/components/govuk'
+import {
+  GovukButton,
+  GovukButtonGroup,
+  GovukFieldset,
+  GovukLegend,
+} from '@/components/govuk'
 import { ReviewGuardButton } from '@/components/review-guard/review-guard-button'
 import { downloadTranscriptDoc } from '@/lib/download-word-doc'
 import {
@@ -571,21 +576,24 @@ export function TranscriptionTab({
           )}
 
           <div className="flex flex-col gap-6">
-            {fields.map((field, index) => {
-              const entry = watchedEntries?.[index] ?? field
-              const isPlaying = isEntryPlaying(
-                time,
-                entry.start_time,
-                watchedEntries?.[index + 1]?.start_time
-              )
-              const isSelectedForEdit = selectedLineIndex === index
-              const isDialogueEntryToFocus = dialogueEntryIndexToFocus === index
+            <GovukFieldset>
+              {isLineEditMode && (
+                <GovukLegend className="govuk-visually-hidden">
+                  Select transcript line to edit
+                </GovukLegend>
+              )}
+              {fields.map((field, index) => {
+                const entry = watchedEntries?.[index] ?? field
+                const isPlaying = isEntryPlaying(
+                  time,
+                  entry.start_time,
+                  watchedEntries?.[index + 1]?.start_time
+                )
+                const isSelectedForEdit = selectedLineIndex === index
+                const isDialogueEntryToFocus =
+                  dialogueEntryIndexToFocus === index
 
-              return (
-                <fieldset key={field.id} className="govuk-fieldset">
-                  <legend className="govuk-visually-hidden">
-                    Select transcript line to edit
-                  </legend>
+                return (
                   <div
                     className={cn('dialogue-entry flex items-start gap-2', {
                       'bg-[var(--govuk-surface-background-colour)]': isPlaying,
@@ -606,7 +614,7 @@ export function TranscriptionTab({
                     {hasRecordings && !isLineEditMode && (
                       <button
                         type="button"
-                        aria-label={`Play from here ${entry.speaker}, line ${index + 1}`}
+                        aria-label={`Play from here (${entry.speaker}, line ${index + 1})`}
                         onClick={() => {
                           if (audioRef.current) {
                             audioRef.current.currentTime = entry.start_time
@@ -628,7 +636,7 @@ export function TranscriptionTab({
                         name="line-edit-selector"
                         checked={isSelectedForEdit}
                         onChange={() => selectLineForEdit(index)}
-                        aria-label={`Select line ${index + 1} to edit ${entry.speaker}`}
+                        aria-label={`Select line ${index + 1} to edit (${entry.speaker})`}
                         ref={(element) => {
                           lineSelectorRefs.current[index] = element
                         }}
@@ -652,9 +660,9 @@ export function TranscriptionTab({
                       speaker={entry.speaker}
                     />
                   </div>
-                </fieldset>
-              )
-            })}
+                )
+              })}
+            </GovukFieldset>
           </div>
         </form>
       </FormProvider>
