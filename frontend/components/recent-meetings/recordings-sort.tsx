@@ -10,8 +10,8 @@ export const RecordingsSort = () => {
   const searchParams = useSearchParams()
   const router = useRouter()
   const sort = searchParams.get('sort') === 'oldest' ? 'oldest' : 'newest'
-  const { enabled: disableOfflineRecordings } = useFeatureFlag(
-    'disable_offline_recordings'
+  const { enabled: offlineRecordingsEnabled } = useFeatureFlag(
+    'offline_recordings_enabled'
   )
 
   const handleChange = (event: ChangeEvent<HTMLSelectElement>) => {
@@ -25,7 +25,7 @@ export const RecordingsSort = () => {
     <GovukFormGroup>
       <GovukLabel
         htmlFor="sort-recordings"
-        className={!disableOfflineRecordings ? 'govuk-!-font-weight-bold' : ''}
+        className={!offlineRecordingsEnabled ? 'govuk-!-font-weight-bold' : ''}
       >
         Sort by
       </GovukLabel>

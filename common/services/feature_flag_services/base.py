@@ -7,14 +7,11 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from common.services.feature_flag_services.types import EvaluationContext, FlagResolution
+from common.services.feature_flag_services.types import FlagResolution
 
 
 class FeatureFlagProvider(Protocol):
     name: str
 
-    async def resolve_boolean(
-        self, flag_key: str, default_value: bool, context: EvaluationContext | None = None
-    ) -> FlagResolution[bool]: ...
-
+    async def resolve_boolean(self, flag_key: str, default_value: bool) -> FlagResolution[bool]: ...
     async def get_all_flags(self) -> dict[str, Any]: ...

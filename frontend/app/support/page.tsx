@@ -2,8 +2,8 @@ import { GovukBody, GovukHeading } from '@/components/govuk'
 import { getServerFeatureFlag } from '@/lib/feature-flags'
 
 export default async function SupportPage() {
-  const disableOfflineRecordings = await getServerFeatureFlag(
-    'disable_offline_recordings'
+  const offlineRecordingsEnabled = await getServerFeatureFlag(
+    'offline_recordings_enabled'
   )
 
   return (
@@ -29,7 +29,7 @@ export default async function SupportPage() {
           Someone from the{' '}
           <span
             className={
-              disableOfflineRecordings ? 'govuk-!-font-weight-bold' : ''
+              !offlineRecordingsEnabled ? 'govuk-!-font-weight-bold' : ''
             }
           >
             Local Transcribe team

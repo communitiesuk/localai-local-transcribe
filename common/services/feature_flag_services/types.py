@@ -4,9 +4,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
 
 
 class ResolutionReason(StrEnum):
@@ -22,19 +21,6 @@ class ErrorCode(StrEnum):
 
     FLAG_NOT_FOUND = "FLAG_NOT_FOUND"
     GENERAL = "GENERAL"
-
-
-@dataclass(frozen=True)
-class EvaluationContext:
-    """Optional contextual data a provider may use to evaluate a flag differently per caller.
-    https://openfeature.dev/docs/reference/concepts/evaluation-context/
-
-    Unused by `AppConfigProvider` (AppConfig flags aren't targeted per-request), included
-    for future-proofing.
-    """
-
-    targeting_key: str | None = None
-    attributes: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

@@ -1,25 +1,21 @@
 """AppConfigProvider: implements `FeatureFlagProvider` using AWS AppConfig.
 
-In deployed environments, reads via the appconfig-agent ECS sidecar, which polls AppConfig and
-serves the latest configuration locally - matching the AWS.AppConfig.FeatureFlags JSON shape
-(see terraform/modules/app_config/feature_flags).
+Reads via the appconfig-agent ECS sidecar, which polls AppConfig and serves the latest
+configuration locally - matching the AWS.AppConfig.FeatureFlags JSON shape (see
+terraform/modules/app_config/feature_flags).
 
-Locally, reads the DEFAULT_FEATURE_FLAGS_FILE - feature_flags_local.json - file straight from disk instead.
-This reflects the local working copy of the file rather than the deployed state.
+For local development, see `LocalProvider` (common/services/feature_flag_services/local/provider.py)
+instead, which reads the local feature flags file straight from disk.
 """
 
 from __future__ import annotations
 
-import asyncio
-import json
-from pathlib import Path
 from typing import Any
 
 import httpx
 
 from common.services.feature_flag_services.types import (
     ErrorCode,
-    EvaluationContext,
     FlagResolution,
     ProviderNotConfiguredError,
     ResolutionReason,
@@ -28,15 +24,9 @@ from common.settings import get_settings
 
 APPCONFIG_AGENT_PORT = 2772
 
-# common/services/feature_flag_services/app_config/provider.py -> common/ -> repo root
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent.parent
-DEFAULT_FEATURE_FLAGS_FILE = (
-    REPO_ROOT / "terraform" / "modules" / "app_config" / "feature_flags" / "feature_flags_local.json"
-)
-
 
 class AppConfigProvider:
-    """Implements `FeatureFlagProvider` by reading from AWS AppConfig (or a local file copy)."""
+    """Implements `FeatureFlagProvider` by reading from AWS AppConfig via the appconfig-agent."""
 
     name = "app_config"
 
@@ -44,11 +34,10 @@ class AppConfigProvider:
         self,
         flag_key: str,
         default_value: bool,
-        context: EvaluationContext | None = None,  # noqa: ARG002
     ) -> FlagResolution[bool]:
         config = await self._get_config()
 
-        flag = config.get("values", {}).get(flag_key)
+        flag = config.get(flag_key)
         if flag is None:
             return FlagResolution(
                 value=default_value,
@@ -67,9 +56,6 @@ class AppConfigProvider:
 
     async def _get_config(self) -> Any:
         settings = get_settings()
-
-        if settings.ENVIRONMENT.lower() == "local":
-            return await asyncio.to_thread(self._get_config_from_file)
 
         if (
             not settings.APP_CONFIG_APPLICATION_ID
@@ -95,7 +81,3 @@ class AppConfigProvider:
             response = await client.get(url)
             response.raise_for_status()
             return response.json()
-
-    @staticmethod
-    def _get_config_from_file() -> Any:
-        return json.loads(DEFAULT_FEATURE_FLAGS_FILE.read_text())

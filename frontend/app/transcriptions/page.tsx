@@ -6,9 +6,13 @@ import { RecordingsSort } from '@/components/recent-meetings/recordings-sort'
 import { UnlabelledTranscriptions } from '@/components/recent-meetings/unlabelled-transcriptions'
 import { BannerNotification } from '@/components/banner-notification'
 import { SearchRecordings } from '@/components/recent-meetings/search-recordings'
-import { OFFLINE_RECORDINGS_ENABLED } from '@/lib/constants'
+import { getServerFeatureFlag } from '@/lib/feature-flags'
 
-export default function TranscriptionsPage() {
+export default async function TranscriptionsPage() {
+  const offlineRecordingsEnabled = await getServerFeatureFlag(
+    'offline_recordings_enabled'
+  )
+
   return (
     <div>
       <BannerNotification />
@@ -19,7 +23,7 @@ export default function TranscriptionsPage() {
           </div>
         }
       >
-        {OFFLINE_RECORDINGS_ENABLED && <OfflineRecordings />}
+        {offlineRecordingsEnabled && <OfflineRecordings />}
         <RecordingsSort />
         <SearchRecordings />
         <UnlabelledTranscriptions />

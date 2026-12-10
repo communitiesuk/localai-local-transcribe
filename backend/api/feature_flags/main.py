@@ -3,8 +3,8 @@
 Useful for local testing of the feature flags client without needing to hit the HTTP route.
 
 Usage:
-    poetry run python -m backend.api.feature_flags.main                     # full config JSON
-    poetry run python -m backend.api.feature_flags.main offline_recordings  # single flag's enabled value
+    poetry run python -m backend.api.feature_flags.main                             # full config JSON
+    poetry run python -m backend.api.feature_flags.main offline_recordings_enabled  # single flag's enabled value
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ def parse_args() -> argparse.Namespace:
         "flag_name",
         nargs="?",
         default=None,
-        help="Name of a single feature flag to read, e.g. offline_recordings. "
+        help="Name of a single feature flag to read, e.g. offline_recordings_enabled. "
         "If omitted, prints the full configuration JSON.",
     )
     return parser.parse_args()

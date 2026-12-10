@@ -22,7 +22,7 @@ async def test_get_boolean_returns_resolved_value(mock_provider) -> None:
     result = await client.get_boolean("offline_recordings", default_value=False)
 
     assert result is True
-    mock_provider.resolve_boolean.assert_called_once_with("offline_recordings", False, None)
+    mock_provider.resolve_boolean.assert_called_once_with("offline_recordings", False)
 
 
 @pytest.mark.asyncio

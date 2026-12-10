@@ -39,35 +39,11 @@ This command will:
 
 ### Feature flags
 
-Two routes are exposed:
+Backend routes `GET /feature-flags` (full config) and `GET /feature-flags/{flag_name}` (single
+flag) are wrapped by `hooks/use-feature-flags.ts`'s `useFeatureFlags()`/`useFeatureFlag(flagName)`
+Client Component hooks, and by `lib/feature-flags.ts`'s `getServerFeatureFlag(flagName)` for Server
+Components. All fail closed (`enabled: false`) on error.
 
-- `GET /feature-flags` — the full feature flags configuration document. Wrapped by the
-  `useFeatureFlags()` hook.
-- `GET /feature-flags/{flag_name}` — whether a single named flag is enabled. Wrapped by the
-  `useFeatureFlag(flagName)` hook, which fails closed (`enabled: false`) if the request errors,
-  rather than surfacing the error to the caller.
-
-Both hooks live in `hooks/use-feature-flags.ts`. For Server Components, `lib/feature-flags.ts`
-exports `getServerFeatureFlag(flagName)`, a server-only equivalent (see below).
-
-#### Retrieval & usage
-
-- `useFeatureFlag`/`useFeatureFlags` are Client Component hooks (`'use client'`, built on
-  `useQuery`) — only callable from Client Components.
-- `useFeatureFlag` is `enabled: false` while loading, then re-renders once resolved. For flags
-  gating routing or first paint, this causes a visible flash/layout shift — use
-  `getServerFeatureFlag` in the parent Server Component instead, and pass the result down as a
-  prop.
-- `getServerFeatureFlag` calls the backend directly (not via `/api/proxy`) and forwards the
-  request's ALB auth header, matching `proxy.ts`'s approach for its own backend calls. Fail-closed
-  like the hooks, and memoised per request via `cache()`.
-
-Take care over _where_ a flag is enforced, depending on what it's gating:
-
-- A purely cosmetic UI toggle (e.g. showing/hiding a banner) can safely be rendered conditionally
-  based on the flag value alone.
-- A feature whose UI triggers a server-side action (e.g. a button that calls a mutation/API route)
-  must also be gated **in the route itself**. A frontend flag only controls what's rendered, it
-  cannot stop a client from calling the underlying API directly (e.g. via devtools or a raw
-  request), so without server-side enforcement the flag only hides the feature rather than
-  actually restricting access to it.
+Prefer `getServerFeatureFlag` over the hooks when a flag gates routing or first paint, to avoid a
+loading-state flash. A flag only controls what's rendered client-side - gate any underlying
+mutation/API route server-side too, or it only hides the feature rather than restricting it.

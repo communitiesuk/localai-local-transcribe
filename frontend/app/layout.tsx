@@ -27,10 +27,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const disableOfflineRecordings = await getServerFeatureFlag(
-    'disable_offline_recordings'
+  const offlineRecordingsEnabled = await getServerFeatureFlag(
+    'offline_recordings_enabled'
   )
-  const offlineRecordingsEnabled = !disableOfflineRecordings
 
   const appContent = (
     <div className="govuk-modal-dialogue-inert-container">

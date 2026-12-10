@@ -6,12 +6,12 @@ description) and a matching `values` map (`enabled: true/false`).
 
 ## Naming convention
 
-Flag names should follow `<action_verb>_<feature>`, e.g.:
+Flag names should follow `<feature>_<intent>`, e.g.:
 
-- `disable_offline_recordings`
-- `use_login_ui_v2`
+- `offline_recordings_enabled`
+- `login_ui_v2_enabled`
 
-Pick an action verb that describes what the flag does when **enabled**
-(`disable`, `enable`, `render`, `hide`, etc.), followed by the feature it
-affects. This makes the flag's effect clear from its name alone, without
-needing to check whether `enabled: true` turns something on or off.
+Lead with the feature, followed by the intent it's gated on (`enabled`,
+`hidden`, `rendered`, etc.). Naming it this way
+means `enabled: true` always reads as "this feature is on", with no
+double negatives to navigate.
