@@ -32,3 +32,18 @@ output "nat_gateway_ip" {
   value       = module.networking.nat_gateway_ips
   description = "The IP address of the NAT gateway"
 }
+
+output "evals_apim_token_broker_function_name" {
+  value       = module.evals.apim_token_broker_function_name
+  description = "Lambda function eval tasks invoke for short-lived AI Gateway tokens"
+}
+
+output "evals_apim_token_broker_invoke_policy_arn" {
+  value       = module.evals.apim_token_broker_invoke_policy_arn
+  description = "IAM policy to attach to eval task roles that invoke the token broker"
+}
+
+output "evals_apim_token_broker_environment" {
+  value       = module.evals.apim_token_broker_environment
+  description = "Client-secret token broker environment settings for eval tasks"
+}

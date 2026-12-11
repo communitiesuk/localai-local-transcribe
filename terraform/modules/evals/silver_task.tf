@@ -204,12 +204,15 @@ resource "aws_ecs_task_definition" "silver" {
       image                  = "${aws_ecr_repository.silver.repository_url}:${var.silver_image_tag}"
       user                   = "1000:1000"
       readonlyRootFilesystem = true
+      command                = ["python", "-m", "common.apim_auth"]
 
       # The names the entrypoint needs to find the assets bucket and to publish the "draft
       # ready" message. The Lambda only passes the key of the recording.
       environment = [
         { name = "ASSETS_BUCKET", value = module.evals_bucket["assets"].bucket },
         { name = "ALERT_TOPIC_ARN", value = aws_sns_topic.silver_alerts.arn },
+        { name = "AWS_REGION", value = data.aws_region.current.region },
+        { name = "APIM_TOKEN_BROKER_FUNCTION_NAME", value = aws_lambda_function.token_broker.function_name },
       ]
 
       mountPoints = [
