@@ -224,14 +224,13 @@ export function ServiceNav() {
             <ul
               className={cn(
                 'govuk-service-navigation__list',
-                isMobile && !isMenuOpen
-                  ? 'max-h-0 overflow-hidden'
-                  : 'max-h-96',
-                isMobile && isMenuOpen && 'flex-col'
+                'max-h-96',
+                'flex-col'
               )}
               style={{ transition: 'max-height 0.2s ease-in-out' }}
               id="navigation"
               aria-hidden={isMobile && !isMenuOpen}
+              hidden={isMobile && !isMenuOpen}
             >
               {visibleItems.map((item) => {
                 const active = item.isActive(pathname)
