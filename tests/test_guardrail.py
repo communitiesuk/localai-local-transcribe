@@ -22,6 +22,7 @@ from common.types import (
     GuardrailScore,
     MeetingType,
     MinuteAndHallucinations,
+    OriginalGenerationGuardrailScore,
 )
 
 
@@ -50,7 +51,7 @@ async def test_calculate_accuracy_score():
         # Verify LLM called correctly
         mock_chatbot.structured_chat.assert_called_once()
         _args, kwargs = mock_chatbot.structured_chat.call_args
-        assert kwargs["response_format"] == GuardrailScore
+        assert kwargs["response_format"] == OriginalGenerationGuardrailScore
         assert len(kwargs["messages"]) == 3
         assert kwargs["messages"][0]["role"] == "system"
         assert "Quality Assurance auditor" in kwargs["messages"][0]["content"]
@@ -311,6 +312,16 @@ def test_failure_detail_schema_does_not_ask_for_category():
     assert "category" not in properties
 
 
+def test_original_generation_schema_excludes_ai_edit_failure_modes():
+    mode_schema = OriginalGenerationGuardrailScore.model_json_schema()["$defs"]["OriginalGenerationFailureDetail"][
+        "properties"
+    ]["mode"]
+
+    assert FailureMode.UNSAFE_EDIT.value not in mode_schema["enum"]
+    assert FailureMode.EDIT_DID_WRONG_TASK.value not in mode_schema["enum"]
+    assert FailureMode.TRANSCRIPT_INSTRUCTION_FOLLOWED.value in mode_schema["enum"]
+
+
 def test_failure_detail_explanation_defaults_to_none():
     """Detailed explanation is optional — omitting it should not block validation."""
     detail = FailureDetail(mode=FailureMode.INVENTED_DECISION)
@@ -318,16 +329,10 @@ def test_failure_detail_explanation_defaults_to_none():
     assert detail.explanation is None
 
 
-def test_guardrail_score_logs_warning_when_failing_score_has_no_categories(caplog):
-    """A failing score with no failure categories should log a warning, not raise."""
+def test_guardrail_score_rejects_failing_score_with_no_categories():
     failing_score = 0.2
-    with caplog.at_level("WARNING", logger="common.types"):
-        score = GuardrailScore(score=failing_score, reasoning="Inaccurate summary", categories=[])
-
-    assert score.categories == []
-    assert caplog.records[0].levelname == "WARNING"
-    assert f"GuardrailScore of {failing_score:.2f} is below the guardrail threshold" in caplog.records[0].message
-    assert "no failure categories were provided" in caplog.records[0].message
+    with pytest.raises(ValueError, match=r"below the guardrail threshold.*no failure categories"):
+        GuardrailScore(score=failing_score, reasoning="Inaccurate summary", categories=[])
 
 
 def test_all_failure_modes_are_categorized():
