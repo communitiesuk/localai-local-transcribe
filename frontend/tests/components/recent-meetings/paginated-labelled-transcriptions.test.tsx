@@ -84,10 +84,15 @@ describe('<PaginatedLabelledTranscriptions />', () => {
     expect(screen.getAllByText(longValue)).toHaveLength(3)
   })
 
-  it('focuses the heading after a search', () => {
+  it.each([
+    ['search', '', 'subject=test'],
+    ['reset', 'subject=test', ''],
+    ['pagination', '', 'page=2'],
+  ])('focuses the heading after %s', (_, initialParams, updatedParams) => {
+    useSearchParams.mockReturnValue(new URLSearchParams(initialParams))
     const { rerender } = renderComponent()
-    useSearchParams.mockReturnValue(new URLSearchParams('subject=test'))
 
+    useSearchParams.mockReturnValue(new URLSearchParams(updatedParams))
     rerender(<PaginatedLabelledTranscriptions focusHeading={focusHeading} />)
 
     expect(focusHeading).toHaveBeenCalledOnce()
