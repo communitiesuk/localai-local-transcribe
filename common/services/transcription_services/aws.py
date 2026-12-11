@@ -36,7 +36,20 @@ class AWSTranscribeAdapter(TranscriptionAdapter):
         file_name = uuid.uuid4()
         job_name = f"minute-{settings.ENVIRONMENT}-transcription-job-{file_name}"
         s3_uri = f"s3://{settings.DATA_S3_BUCKET}/{audio_file_path_or_recording.s3_file_key}"
+
         # Start transcription job
+        # In AIILG-1364 we moved the uploads bucket to KMS key based encryption.
+        # This means all new uploads to the bucket are encrypted by that key.
+        # However, AWS Transcribe doesn't upload to the bucket via the usual mechanism
+        # this means that it'll actually still encrypt using the old sse-s3 scheme.
+        # If we decide to use AWS Transcribe again, we'll need to modify the following
+        # section of code (and our terraform) to:
+        # - pass the uploads bucket encryption key arn through to the backend and worker
+        # - set OutputEncryptionKMSKeyId here to use that arn
+        # - verify that it's using the new key
+        # If we don't do this work I suspect the transcription will continue working
+        # it'll just not be encrypted using the kms key. This isn't a security risk
+        # just different to how we encrypt other buckets/files.
         transcribe.start_transcription_job(
             TranscriptionJobName=job_name,
             Media={"MediaFileUri": s3_uri},
