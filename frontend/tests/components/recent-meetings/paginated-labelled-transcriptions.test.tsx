@@ -3,9 +3,12 @@ import { render, screen } from '@testing-library/react'
 import { useQuery } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const useSearchParams = vi.hoisted(() => vi.fn())
+const focusHeading = vi.fn()
+
 vi.mock('next/navigation', () => ({
   usePathname: () => '/my-recordings',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: useSearchParams,
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }))
 
@@ -35,16 +38,22 @@ const transcription = {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  useSearchParams.mockReturnValue(new URLSearchParams())
   vi.mocked(useQuery).mockReturnValue({
     data: { items: [transcription], total_pages: 1, total_count: 1 },
     isLoading: false,
+    isFetching: false,
+    isPlaceholderData: false,
     error: null,
   } as unknown as ReturnType<typeof useQuery>)
 })
 
+const renderComponent = () =>
+  render(<PaginatedLabelledTranscriptions focusHeading={focusHeading} />)
+
 describe('<PaginatedLabelledTranscriptions />', () => {
   it('puts the table in a scrollable region a keyboard user can reach', () => {
-    render(<PaginatedLabelledTranscriptions />)
+    renderComponent()
 
     const region = screen.getByRole('region', { name: 'Labelled recordings' })
 
@@ -54,7 +63,7 @@ describe('<PaginatedLabelledTranscriptions />', () => {
   })
 
   it('positions the scrollable region so visually hidden cell content cannot escape it', () => {
-    render(<PaginatedLabelledTranscriptions />)
+    renderComponent()
 
     expect(
       screen.getByRole('region', { name: 'Labelled recordings' })
@@ -62,7 +71,7 @@ describe('<PaginatedLabelledTranscriptions />', () => {
   })
 
   it('gives the scrollable region a visible focus state', () => {
-    render(<PaginatedLabelledTranscriptions />)
+    renderComponent()
 
     expect(
       screen.getByRole('region', { name: 'Labelled recordings' })
@@ -70,8 +79,22 @@ describe('<PaginatedLabelledTranscriptions />', () => {
   })
 
   it('still shows long client names, case IDs and subjects in full', () => {
-    render(<PaginatedLabelledTranscriptions />)
+    renderComponent()
 
     expect(screen.getAllByText(longValue)).toHaveLength(3)
+  })
+
+  it.each([
+    ['search', '', 'subject=test'],
+    ['reset', 'subject=test', ''],
+    ['pagination', '', 'page=2'],
+  ])('focuses the heading after %s', (_, initialParams, updatedParams) => {
+    useSearchParams.mockReturnValue(new URLSearchParams(initialParams))
+    const { rerender } = renderComponent()
+
+    useSearchParams.mockReturnValue(new URLSearchParams(updatedParams))
+    rerender(<PaginatedLabelledTranscriptions focusHeading={focusHeading} />)
+
+    expect(focusHeading).toHaveBeenCalledOnce()
   })
 })
