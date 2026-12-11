@@ -14,6 +14,14 @@ data "aws_iam_policy_document" "ecs_bucket_access" {
       "${module.uploads_bucket.bucket_arn}/app_data",
     ]
   }
+
+  statement {
+    actions = [
+      "kms:Decrypt",
+      "kms:GenerateDataKey",
+    ]
+    resources = [aws_kms_key.uploads_bucket_encryption_key.arn]
+  }
 }
 
 resource "aws_iam_policy" "ecs_bucket_access" {
