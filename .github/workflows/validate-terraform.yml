@@ -27,6 +27,24 @@ jobs:
     with:
       environment: production
 
+  validate-loadtest:
+    uses: ./.github/workflows/terraform-validate.yml
+    with:
+      environment: loadtest
+
+  # loadtest has no per-pull-request plan, so the ecs module's variable validation never runs here.
+  check-loadtest-has-no-sentry:
+    name: Check loadtest has no Sentry DSN
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check loadtest has no Sentry DSN
+        run: python3 scripts/check_loadtest_has_no_sentry.py
+
   # A saved Terraform plan contains every secret in the environment's state. This stops the
   # plan jobs below from starting if any workflow could upload, copy or print one.
   check-plan-not-published:
@@ -87,3 +105,9 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
+
+  # There is deliberately no plan-loadtest job. Each plan job above fires on pull requests targeting
+  # that environment's long-lived branch - the same development/staging/production set as the push
+  # trigger at the top. loadtest has no branch; it is deployed by dispatching deploy-loadtest.yml,
+  # so a plan-loadtest job would have no base_ref to match and could never run. loadtest is planned
+  # at deploy time instead, which is why validate-loadtest above carries more weight than its siblings.

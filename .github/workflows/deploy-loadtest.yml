@@ -1,0 +1,24 @@
+name: deploy-loadtest
+
+# Separate from deploy.yml so that the services-running switch only exists when you are
+# deliberately deploying loadtest, and so that it can default to the non-destructive value.
+on:
+  workflow_dispatch:
+    inputs:
+      loadtest-services-running:
+        description: "Run the ECS services. Untick to scale them to zero - RDS, the bastion and the NAT gateways bill either way"
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  # loadtest passes no Sentry or Plausible secrets - enforced by scripts/check_loadtest_has_no_sentry.py
+  deploy-loadtest:
+    uses: ./.github/workflows/deploy-base.yml
+    with:
+      environment: loadtest
+      loadtest-services-running: ${{ inputs.loadtest-services-running }}
+    secrets:
+      aws-account-id: ${{ secrets.LOADTEST_AWS_ACCOUNT_ID }}
+      alarm-email-addresses: ${{ secrets.LOADTEST_ALARM_EMAIL_ADDRESSES }}
+      slack-webhook-url: ${{ secrets.SLACK_WEBHOOK_LOADTEST }}

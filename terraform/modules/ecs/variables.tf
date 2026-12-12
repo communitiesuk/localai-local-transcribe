@@ -1,9 +1,9 @@
 variable "environment_name" {
-  description = "must be one of: development, staging, or production"
+  description = "must be one of: development, staging, production, or loadtest"
   type        = string
   validation {
-    condition     = contains(["development", "staging", "production"], var.environment_name)
-    error_message = "Environment must be one of: development, staging, production"
+    condition     = contains(["development", "staging", "production", "loadtest"], var.environment_name)
+    error_message = "Environment must be one of: development, staging, production, loadtest"
   }
 }
 
@@ -220,8 +220,25 @@ variable "azure_apim_subscription_key_arn" {
 }
 
 variable "sentry_dsn_arn" {
-  description = "ARN of the SSM parameter containing the Sentry DSN"
+  description = "ARN of the SSM parameter containing the Sentry DSN. Null injects no Sentry DSN into any task"
   type        = string
+  default     = null
+  # The SSM parameter always exists holding "placeholder", and sentry_sdk.init("placeholder") is
+  # not a no-op, so injecting nothing at all is the only way to have no Sentry wiring.
+  validation {
+    condition     = var.environment_name != "loadtest" || var.sentry_dsn_arn == null
+    error_message = "sentry_dsn_arn must be null for loadtest: that environment has no Sentry wiring."
+  }
+}
+
+variable "email_service" {
+  description = "Value of EMAIL_SERVICE on the backend task: gov_notify or local"
+  type        = string
+  default     = "gov_notify"
+  validation {
+    condition     = contains(["gov_notify", "local"], var.email_service)
+    error_message = "email_service must be one of: gov_notify, local"
+  }
 }
 
 variable "govnotify_api_key_arn" {
