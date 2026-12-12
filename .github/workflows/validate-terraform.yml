@@ -27,7 +27,6 @@ jobs:
     with:
       environment: production
 
-  # There is deliberately no plan-loadtest job - the deploy workflow's own plan step covers it.
   validate-loadtest:
     uses: ./.github/workflows/terraform-validate.yml
     with:
@@ -106,3 +105,9 @@ jobs:
       contents: read
       id-token: write
       pull-requests: write
+
+  # There is deliberately no plan-loadtest job. Each plan job above fires on pull requests targeting
+  # that environment's long-lived branch - the same development/staging/production set as the push
+  # trigger at the top. loadtest has no branch; it is deployed by dispatching deploy-loadtest.yml,
+  # so a plan-loadtest job would have no base_ref to match and could never run. loadtest is planned
+  # at deploy time instead, which is why validate-loadtest above carries more weight than its siblings.

@@ -32,7 +32,7 @@ variable "maintenance_mode_on" {
 }
 
 variable "loadtest_services_running" {
-  description = "Whether the three ECS services should run. False scales them to zero; RDS, the bastion and the NAT gateways keep billing regardless. Set through the deploy workflow's loadtest-services-running input"
+  description = "Whether the three ECS services should run. False scales them to zero; RDS, the bastion and the NAT gateways keep billing regardless. Set through the deploy-loadtest workflow's loadtest-services-running input, which defaults to true"
   type        = bool
   default     = false
 }

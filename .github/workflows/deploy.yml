@@ -14,13 +14,8 @@ on:
         options:
           - staging
           - production
-          - loadtest
-      loadtest-services-running:
-        description: "loadtest only: run the ECS services. Leave unticked to scale them to zero"
-        required: false
-        type: boolean
-        default: false
 
+# loadtest is deployed by deploy-loadtest.yml, which owns the services-running switch.
 jobs:
   deploy-development:
     if: github.event_name == 'push'
@@ -63,15 +58,3 @@ jobs:
       sentry-auth-token: ${{ secrets.PROD_SENTRY_AUTH_TOKEN }}
       sentry-security-report-uri: ${{ secrets.SENTRY_SECURITY_REPORT_URI }}
       plausible-domain: ${{ secrets.PROD_PLAUSIBLE_DOMAIN }}
-
-  # loadtest passes no Sentry or Plausible secrets - enforced by scripts/check_loadtest_has_no_sentry.py
-  deploy-loadtest:
-    if: github.event_name == 'workflow_dispatch' && inputs.environment == 'loadtest'
-    uses: ./.github/workflows/deploy-base.yml
-    with:
-      environment: ${{ inputs.environment }}
-      loadtest-services-running: ${{ inputs.loadtest-services-running }}
-    secrets:
-      aws-account-id: ${{ secrets.LOADTEST_AWS_ACCOUNT_ID }}
-      alarm-email-addresses: ${{ secrets.LOADTEST_ALARM_EMAIL_ADDRESSES }}
-      slack-webhook-url: ${{ secrets.SLACK_WEBHOOK_LOADTEST }}
