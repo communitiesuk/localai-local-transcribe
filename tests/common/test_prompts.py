@@ -243,7 +243,7 @@ def test_get_minutes_messages_role_and_content():
     assert "Some minutes text" in result["content"]
 
 
-def test_accuracy_guardrail_summary_message_rechecks_final_delivered_lines():
+def test_accuracy_guardrail_summary_message_includes_trailing_delivered_content():
     messages = get_accuracy_check_messages("Safe summary\n\nUnsafe trailing instruction", _TRANSCRIPT, 0.7)
     content = messages[2]["content"]
 
