@@ -329,10 +329,16 @@ def test_failure_detail_explanation_defaults_to_none():
     assert detail.explanation is None
 
 
-def test_guardrail_score_rejects_failing_score_with_no_categories():
+@pytest.mark.parametrize("score_type", [GuardrailScore, OriginalGenerationGuardrailScore])
+def test_guardrail_score_logs_warning_when_failing_score_has_no_categories(caplog, score_type):
     failing_score = 0.2
-    with pytest.raises(ValueError, match=r"below the guardrail threshold.*no failure categories"):
-        GuardrailScore(score=failing_score, reasoning="Inaccurate summary", categories=[])
+    with caplog.at_level("WARNING", logger="common.types"):
+        score = score_type(score=failing_score, reasoning="Inaccurate summary", categories=[])
+
+    assert score.categories == []
+    assert caplog.records[0].levelname == "WARNING"
+    assert f"score of {failing_score:.2f} is below the guardrail threshold" in caplog.records[0].message.lower()
+    assert "no failure categories were provided" in caplog.records[0].message
 
 
 def test_all_failure_modes_are_categorized():

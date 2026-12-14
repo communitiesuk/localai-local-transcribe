@@ -395,14 +395,15 @@ class GuardrailScore(BaseModel):
     categories: list[FailureDetail] = Field(description="List of failure details that contributed to the score")
 
     @model_validator(mode="after")
-    def _validate_failing_score_has_categories(self) -> GuardrailScore:
+    def _warn_if_failing_score_has_no_categories(self) -> GuardrailScore:
         threshold = get_settings().GUARDRAIL_THRESHOLD
         if self.score < threshold and not self.categories:
-            msg = (
-                f"GuardrailScore of {self.score:.2f} is below the guardrail threshold of {threshold:.2f} "
-                "but no failure categories were provided"
+            logger.warning(
+                "GuardrailScore of %.2f is below the guardrail threshold of %.2f but no failure categories "
+                "were provided",
+                self.score,
+                threshold,
             )
-            raise ValueError(msg)
         return self
 
 
@@ -433,14 +434,15 @@ class OriginalGenerationGuardrailScore(BaseModel):
     )
 
     @model_validator(mode="after")
-    def _validate_failing_score_has_categories(self) -> OriginalGenerationGuardrailScore:
+    def _warn_if_failing_score_has_no_categories(self) -> OriginalGenerationGuardrailScore:
         threshold = get_settings().GUARDRAIL_THRESHOLD
         if self.score < threshold and not self.categories:
-            msg = (
-                f"OriginalGenerationGuardrailScore of {self.score:.2f} is below the guardrail threshold of "
-                f"{threshold:.2f} but no failure categories were provided"
+            logger.warning(
+                "OriginalGenerationGuardrailScore of %.2f is below the guardrail threshold of %.2f but no failure "
+                "categories were provided",
+                self.score,
+                threshold,
             )
-            raise ValueError(msg)
         return self
 
 
