@@ -25,7 +25,7 @@ import {
 } from '@/hooks/use-start-transcription'
 import { useUploadRecordingStore } from '@/stores/use-upload-recording-store'
 import { useRecordingDb } from '@/providers/transcription-db-provider'
-import { OFFLINE_RECORDINGS_ENABLED } from '@/lib/constants'
+import { useFeatureFlag } from '@/hooks/use-feature-flags'
 import { Controller, FormProvider, useFormContext } from 'react-hook-form'
 import { useRecordingUIStore } from '@/stores/use-recording-ui-store'
 import { RecordingLoading } from '@/components/recording-loading'
@@ -84,6 +84,9 @@ function TabRecorder({
 }) {
   const { requestWakeLock, releaseWakeLock } = useWakeLock()
   const { updateRecording, addRecording } = useRecordingDb()
+  const { enabled: offlineRecordingsEnabled } = useFeatureFlag(
+    'offline_recordings_enabled'
+  )
   const [err, setError] = useState<string | null>(null)
   const [isRecording, setIsRecording] = useState(false)
   const audioContext = useRef<AudioContext | null>(null)
@@ -258,7 +261,7 @@ function TabRecorder({
       const mediaRecorder = new MediaRecorder(composedStream, options)
       mediaRecorderRef.current = mediaRecorder
 
-      if (OFFLINE_RECORDINGS_ENABLED) {
+      if (offlineRecordingsEnabled) {
         mediaRecorder.onstart = async () => {
           const recordingId = await addRecording(new Blob())
           form.setValue('recordingId', recordingId)
@@ -324,6 +327,7 @@ function TabRecorder({
   }, [
     addRecording,
     form,
+    offlineRecordingsEnabled,
     requestWakeLock,
     selectedDeviceId,
     setRecordedAudio,
