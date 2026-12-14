@@ -21,7 +21,7 @@ resource "aws_lambda_function" "token_broker" {
   filename                       = data.archive_file.token_broker.output_path
   source_code_hash               = data.archive_file.token_broker.output_base64sha256
   handler                        = "token_broker.handler"
-  runtime                        = "python3.12"
+  runtime                        = "python3.14"
   timeout                        = 15
   reserved_concurrent_executions = 1
   role                           = aws_iam_role.token_broker.arn
