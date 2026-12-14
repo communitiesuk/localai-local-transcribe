@@ -67,6 +67,28 @@ describe('<MinuteVersionSelect />', () => {
     expect(screen.getByRole('combobox')).toHaveValue(selectedVersionId)
   })
 
+  it('labels each version select with a unique id', () => {
+    render(
+      <>
+        <MinuteVersionSelect
+          minuteVersions={minuteVersions}
+          setVersion={() => null}
+        />
+        <MinuteVersionSelect
+          minuteVersions={minuteVersions}
+          setVersion={() => null}
+        />
+      </>
+    )
+
+    const selects = screen.getAllByRole('combobox', {
+      name: 'Version history',
+    })
+
+    expect(selects).toHaveLength(2)
+    expect(selects[0].id).not.toBe(selects[1].id)
+  })
+
   it('calls setVersion on version change', async () => {
     const setVersionMock = vi.fn()
 

@@ -55,11 +55,10 @@ describe('<AiEditPopover />', () => {
 
     expect(screen.getByRole('heading', { name: 'AI edit' })).toBeInTheDocument()
     expect(
-      screen.getByText(
+      screen.getByLabelText(
         "Describe what changes you'd like to make to your document"
       )
-    ).toBeInTheDocument()
-    expect(document.getElementById('ai-edit-instruction')).toBeInTheDocument()
+    ).toHaveAttribute('id', 'ai-edit-instruction')
   })
 
   it('disables Apply Edit until an instruction has been entered', () => {

@@ -79,6 +79,20 @@ describe('<GovukModalDialogue />', () => {
 
       document.body.removeChild(container)
     })
+
+    it('returns focus to the control that opened it when it closes', () => {
+      const trigger = document.createElement('button')
+      document.body.appendChild(trigger)
+      trigger.focus()
+
+      const { rerender } = render(<GovukModalDialogue {...defaultProps} />)
+      expect(trigger).not.toHaveFocus()
+
+      rerender(<GovukModalDialogue {...defaultProps} open={false} />)
+      expect(trigger).toHaveFocus()
+
+      document.body.removeChild(trigger)
+    })
   })
 
   describe('close behaviour', () => {

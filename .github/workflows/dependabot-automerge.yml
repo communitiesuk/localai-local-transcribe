@@ -14,9 +14,17 @@ jobs:
         uses: dependabot/fetch-metadata@v3
         with:
           github-token: "${{ secrets.GITHUB_TOKEN }}"
+      - name: Check auto-merge eligibility
+        id: automerge
+        env:
+          ELIGIBLE: >-
+            ${{ steps.metadata.outputs.package-ecosystem == 'docker' ||
+                steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+                steps.metadata.outputs.update-type == 'version-update:semver-minor' }}
+        run: echo "eligible=$ELIGIBLE" >> "$GITHUB_OUTPUT"
       - name: Create GitHub App token
         id: app-token
-        if: steps.metadata.outputs.update-type == 'version-update:semver-patch' || steps.metadata.outputs.update-type == 'version-update:semver-minor'
+        if: steps.automerge.outputs.eligible == 'true'
         uses: actions/create-github-app-token@v3
         with:
           client-id: ${{ secrets.DEPENDABOT_MERGER_APP_CLIENT_ID }}
@@ -24,7 +32,7 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
       - name: Enable auto-merge for Dependabot PRs
-        if: steps.metadata.outputs.update-type == 'version-update:semver-patch' || steps.metadata.outputs.update-type == 'version-update:semver-minor'
+        if: steps.automerge.outputs.eligible == 'true'
         run: |
           gh pr review --approve "$PR_URL"
           gh pr merge --auto --squash "$PR_URL"
