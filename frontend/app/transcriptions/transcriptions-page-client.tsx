@@ -21,7 +21,12 @@ export function TranscriptionsPageClient({ offlineRecordingsEnabled }: Props) {
 
   return (
     <>
-      <GovukHeading ref={headingRef} as="h1" tabIndex={-1}>
+      <GovukHeading
+        ref={headingRef}
+        as="h1"
+        tabIndex={-1}
+        className="focus:[outline:3px_solid_transparent]"
+      >
         My recordings
       </GovukHeading>
 
