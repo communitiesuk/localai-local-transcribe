@@ -337,6 +337,7 @@ def test_guardrail_score_logs_warning_when_failing_score_has_no_categories(caplo
 
     assert score.categories == []
     assert caplog.records[0].levelname == "WARNING"
+    assert caplog.records[0].message.startswith(score_type.__name__)
     assert f"score of {failing_score:.2f} is below the guardrail threshold" in caplog.records[0].message.lower()
     assert "no failure categories were provided" in caplog.records[0].message
 

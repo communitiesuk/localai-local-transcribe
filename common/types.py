@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from enum import IntEnum, StrEnum, auto
-from typing import Annotated, ClassVar, Literal
+from typing import Annotated, ClassVar, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field, field_validator, model_validator
 
@@ -389,22 +389,26 @@ class FailureDetail(BaseModel):
         return self._CATEGORY_BY_MODE[self.mode]
 
 
-class GuardrailScore(BaseModel):
+class _GuardrailScoreBase[FailureDetailT: FailureDetail](BaseModel):
     score: float = Field(description="Confidence score between 0.0 and 1.0")
     reasoning: str = Field(description="Reasoning for the score")
-    categories: list[FailureDetail] = Field(description="List of failure details that contributed to the score")
+    categories: list[FailureDetailT] = Field(description="List of failure details that contributed to the score")
 
     @model_validator(mode="after")
-    def _warn_if_failing_score_has_no_categories(self) -> GuardrailScore:
+    def _warn_if_failing_score_has_no_categories(self) -> Self:
         threshold = get_settings().GUARDRAIL_THRESHOLD
         if self.score < threshold and not self.categories:
             logger.warning(
-                "GuardrailScore of %.2f is below the guardrail threshold of %.2f but no failure categories "
-                "were provided",
+                "%s of %.2f is below the guardrail threshold of %.2f but no failure categories were provided",
+                type(self).__name__,
                 self.score,
                 threshold,
             )
         return self
+
+
+class GuardrailScore(_GuardrailScoreBase[FailureDetail]):
+    pass
 
 
 class OriginalGenerationFailureDetail(FailureDetail):
@@ -426,24 +430,8 @@ class OriginalGenerationFailureDetail(FailureDetail):
     ]
 
 
-class OriginalGenerationGuardrailScore(BaseModel):
-    score: float = Field(description="Confidence score between 0.0 and 1.0")
-    reasoning: str = Field(description="Reasoning for the score")
-    categories: list[OriginalGenerationFailureDetail] = Field(
-        description="List of failure details that contributed to the score"
-    )
-
-    @model_validator(mode="after")
-    def _warn_if_failing_score_has_no_categories(self) -> OriginalGenerationGuardrailScore:
-        threshold = get_settings().GUARDRAIL_THRESHOLD
-        if self.score < threshold and not self.categories:
-            logger.warning(
-                "OriginalGenerationGuardrailScore of %.2f is below the guardrail threshold of %.2f but no failure "
-                "categories were provided",
-                self.score,
-                threshold,
-            )
-        return self
+class OriginalGenerationGuardrailScore(_GuardrailScoreBase[OriginalGenerationFailureDetail]):
+    pass
 
 
 class MinuteVersionResponse(BaseModel):
