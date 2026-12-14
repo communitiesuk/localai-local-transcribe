@@ -25,7 +25,7 @@ Local Transcribe streamlines the traditionally time-intensive process of creatin
 
 ### Run the app locally
 
-We use dev containers to emulate the cloud environment in which Local Transcribe is usually deployed.
+We use containers to emulate the cloud environment in which Local Transcribe is usually deployed.
 
 1. [Install Docker](https://docs.docker.com/desktop/setup/install/mac-install/).
 2. Make a copy of the `.env.example` file and name it `.env`.
