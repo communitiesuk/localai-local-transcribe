@@ -1,5 +1,4 @@
 import { GovukBody, GovukHeading } from '@/components/govuk'
-import { getServerFeatureFlag } from '@/lib/feature-flags'
 import { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -7,10 +6,6 @@ export const metadata: Metadata = {
 }
 
 export default async function SupportPage() {
-  const offlineRecordingsEnabled = await getServerFeatureFlag(
-    'offline_recordings_enabled'
-  )
-
   return (
     <div className="govuk-grid-row">
       <div className="govuk-grid-column-full">
@@ -31,15 +26,8 @@ export default async function SupportPage() {
         </GovukBody>
 
         <GovukBody size="l" className="govuk-!-margin-bottom-0">
-          Someone from the{' '}
-          <span
-            className={
-              !offlineRecordingsEnabled ? 'govuk-!-font-weight-bold' : ''
-            }
-          >
-            Local Transcribe team
-          </span>{' '}
-          will respond within 5 working days.
+          Someone from theLocal Transcribe team will respond within 5 working
+          days.
         </GovukBody>
       </div>
     </div>
