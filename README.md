@@ -23,7 +23,9 @@ Local Transcribe streamlines the traditionally time-intensive process of creatin
 
 ## Development
 
-#### Run the app locally
+### Run the app locally
+
+We use dev containers to emulate the cloud environment in which Local Transcribe is usually deployed.
 
 1. [Install Docker](https://docs.docker.com/desktop/setup/install/mac-install/).
 2. Make a copy of the `.env.example` file and name it `.env`.
@@ -35,8 +37,12 @@ This will build and run 5 containers:
 1. Frontend app hosted at http://localhost:3000
 2. Backend api available at http://localhost:8080
 3. Worker service, which process transcriptions and does not have a public facing url
-4. Postgres database hosted at http:localhost:5432
+4. Postgres database hosted at http:localhost:5432. Connect with credentials in `.env`
 5. ElasticMQ to simulate AWS SQS
+
+Running `docker compose up --watch` will sync local file changes to the docker containers and restart them as appropriate.
+Changes made to the frontend aren't always reflected, so when developing locally follow the steps in the [set up your development environment](#set-up-your-development-environment) section below.
+Note that `docker compose down` will revert the containers to their base state. See [this issue](https://github.com/docker/compose/issues/11102)
 
 The frontend, backend and worker containers run as non-root users: UID/GID
 `1001:1001`, `1000:1000` and `1000:1000`, respectively.
@@ -52,7 +58,32 @@ sudo chown -R 1000:1000 .data
 
 Do not apply this to a database directory.
 
-#### LLM and Transcription Services
+### Notes
+
+- User authentication and authorisation are turned off for local development. Every request is authorised as the same user, which is defined in `common/auth.py`. That user still has to exist in the database, because the app does not create accounts on login, so a new database leaves you locked out until `make seed` adds it.
+- Versioned prompts are tracked for developers via an internal `prompt_version`. If you change a versioned prompt or its prompt-building code, bump the relevant version and mention it in the PR template.
+
+### Set up your development environment
+
+Viewing the app deployed in the container won't consistently update with your local changes. You can view your changes by running the frontend and backend outside of the container. To configure and run the environment locally:
+
+##### Backend
+1. [Install Poetry](https://python-poetry.org/docs/).
+2. In the root directory, run `poetry install`.
+3. Select the generated python interpreter
+    - If using VS Code, open the command palette (`Command+Shift+P`), click 'Python: Select Interpreter' and select the 'minute-xxxxxxxxxx' env file Poetry has just created.
+4. Start the backend with `make run_backend`.
+
+##### Frontend
+1. [Install node](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating).
+2. cd into the `./frontend` directory.
+3. Run `npm install`.
+4. Start the frontend by running `npm run dev`, and access it from `localhost:3000`
+
+#### Docker
+Run the other services through docker by running `docker compose up db worker`
+
+### LLM and Transcription Services
 
 If you have access to a supported LLM and Transcription provider, you will need to fill in the associated `.env` variables and configure `common/settings.py` accordingly. For example, to use transcription and LLM services via Azure APIM, update the following values:
 
@@ -72,30 +103,6 @@ Note:
 - Update `FAST_LLM_PROVIDER`, `FAST_LLM_MODEL_NAME`, `BEST_LLM_PROVIDER`, and `BEST_LLM_MODEL_NAME` correspondingly.
 
 This should be sufficient for local development. Keys related to 'AWS', 'Google cloud', and 'other' (Sentry) are not required. After updating `.env`, restart the Docker container to apply changes
-
-#### Set up your development environment:
-
-We use dev containers to emulate the cloud environment in which Local Transcribe is usually deployed.
-
-Running ` docker compose up --watch` will sync local file changes to the docker containers and restart them as appropriate. Note that `docker compose down` will revert the containers to their base state. See [this issue](https://github.com/docker/compose/issues/11102)
-
-To instead configure the environemnt locally:
-
-##### Backend
-
-1. [Install Poetry](https://python-poetry.org/docs/).
-2. In the root directory, run `poetry install`.
-3. If using VS Code, open the command palette (`Command+Shift+P`), click 'Python: Select Interpreter' and select the 'minute-xxxxxxxxxx' env file Poetry has just created.
-
-##### Frontend
-
-- [Install node](https://github.com/nvm-sh/nvm?tab=readme-ov-file#installing-and-updating).
-- In the `/frontend` directory, run `npm install`.
-
-#### Notes
-
-- User authentication and authorisation are turned off for local development. Every request is authorised as the same user, which is defined in `common/auth.py`. That user still has to exist in the database, because the app does not create accounts on login, so a new database leaves you locked out until `make seed` adds it.
-- Versioned prompts are tracked for developers via an internal `prompt_version`. If you change a versioned prompt or its prompt-building code, bump the relevant version and mention it in the PR template.
 
 ## Project structure
 
