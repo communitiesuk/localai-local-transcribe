@@ -9,8 +9,6 @@ on:
     secrets:
       aws-account-id:
         required: true
-      alarm-email-address:
-        required: false
       alarm-email-addresses:
         required: false
       slack-webhook-url:
@@ -126,7 +124,6 @@ jobs:
       - name: Terraform plan
         id: plan
         env:
-          TF_VAR_alarm_email_address: ${{ secrets.alarm-email-address }}
           TF_VAR_alarm_email_addresses: ${{ secrets.alarm-email-addresses || '{}' }}
 
         run: terraform plan -input=false -lock=false -detailed-exitcode -var="image_tag=${{ github.sha }}"
@@ -167,7 +164,6 @@ jobs:
 
       - name: Terraform apply
         env:
-          TF_VAR_alarm_email_address: ${{ secrets.alarm-email-address }}
           TF_VAR_alarm_email_addresses: ${{ secrets.alarm-email-addresses || '{}' }}
         run: terraform apply -auto-approve -input=false -var="image_tag=${{ github.sha }}"
 
@@ -233,6 +229,8 @@ jobs:
           echo "::add-mask::$CONFIGURATION_PROFILE_ID"
           DEPLOYMENT_STRATEGY_ID=$(terraform -chdir="$TF_DIR" output -raw app_config_deployment_strategy_id)
           echo "::add-mask::$DEPLOYMENT_STRATEGY_ID"
+          KMS_KEY_ARN=$(terraform -chdir="$TF_DIR" output -raw app_config_kms_key_arn)
+          echo "::add-mask::$KMS_KEY_ARN"
 
           FEATURE_FLAGS_FILE="${{ github.workspace }}/terraform/modules/app_config/feature_flags/feature_flags_${{ inputs.environment }}.json"
 
@@ -241,6 +239,7 @@ jobs:
             --environment-id "$ENVIRONMENT_ID" \
             --configuration-profile-id "$CONFIGURATION_PROFILE_ID" \
             --deployment-strategy-id "$DEPLOYMENT_STRATEGY_ID" \
+            --kms-key-identifier "$KMS_KEY_ARN" \
             --feature-flags-file "$FEATURE_FLAGS_FILE"
 
 

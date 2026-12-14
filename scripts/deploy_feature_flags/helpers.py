@@ -42,7 +42,13 @@ def validate_required_args(args: argparse.Namespace) -> None:
     `argparse`'s own `required` check only tests whether the env var is *set*, not whether its
     value is non-empty. This function checks for empty values and reports them as errors.
     """
-    required_fields = ["application_id", "environment_id", "configuration_profile_id", "deployment_strategy_id"]
+    required_fields = [
+        "application_id",
+        "environment_id",
+        "configuration_profile_id",
+        "deployment_strategy_id",
+        "kms_key_identifier",
+    ]
     missing = [field for field in required_fields if not getattr(args, field)]
     if missing:
         logger.error("Missing required argument(s): %s", ", ".join(missing))

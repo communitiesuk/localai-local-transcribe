@@ -23,6 +23,7 @@ import { LoaderCircle } from 'lucide-react'
 import { redirect, useSearchParams } from 'next/navigation'
 import { BannerNotification } from '@/components/banner-notification'
 import { useBannerStore } from '@/stores/use-banner-store'
+import { useErrorPageTitle } from '@/hooks/use-error-page-title'
 import type { ErrorItem } from '@/components/govuk/error-summary'
 import { ModalConfirmationInterstitial } from '@/components/govuk/modal-confirmation-interstitial'
 
@@ -41,7 +42,10 @@ export default function TranscriptionPage(props: {
     ErrorItem[]
   >([])
   const errorSummaryRef = useRef<HTMLDivElement | null>(null)
+  const hasPageError =
+    Boolean(lineEditError) || recordingDetailsErrors.length > 0
   const { setBanner, clearBanner } = useBannerStore()
+  useErrorPageTitle(hasPageError)
 
   const [isTranscriptEditing, setIsTranscriptEditing] = useState(false)
   const transcriptionTabRef = useRef<{

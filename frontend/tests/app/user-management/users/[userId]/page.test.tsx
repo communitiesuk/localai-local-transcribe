@@ -2,7 +2,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import UserPage from '@/app/user-management/users/[userId]/page'
+import UserPageClient from '@/app/user-management/users/[userId]/user-page-client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useBannerStore } from '@/stores/use-banner-store'
@@ -24,24 +24,6 @@ vi.mock('@/lib/client', () => ({
     MHCLG_SUPPORT_ADMIN: 'mhclg_support_admin',
   },
 }))
-
-// Synchronously unwrap Promise params (mirrors the domains page.test.tsx pattern)
-vi.mock('react', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react')>()
-  return {
-    ...actual,
-    use: (promise: any) => {
-      if (
-        promise &&
-        typeof promise.then === 'function' &&
-        '_value' in promise
-      ) {
-        return promise._value
-      }
-      return actual.use(promise)
-    },
-  }
-})
 
 vi.mock('next/navigation', () => ({
   useRouter: vi.fn(),
@@ -86,7 +68,7 @@ const baseUser = {
   last_login: '2026-01-01T00:00:00Z',
 }
 
-describe('<UserPage />', () => {
+describe('<UserPageClient />', () => {
   beforeEach(() => {
     vi.clearAllMocks()
 
@@ -113,9 +95,7 @@ describe('<UserPage />', () => {
   })
 
   const renderPage = (userId = 'user-1') => {
-    const paramsPromise = Promise.resolve({ userId }) as any
-    paramsPromise._value = { userId }
-    render(<UserPage params={paramsPromise} />)
+    render(<UserPageClient userId={userId} />)
   }
 
   it('renders exactly two role options: "Standard user" and "Organisation admin"', () => {

@@ -5,6 +5,7 @@ import {
   GovukFileUpload,
   GovukFormGroup,
   GovukHint,
+  GovukLabel,
 } from '@/components/govuk'
 import { useStartTranscription } from '@/hooks/use-start-transcription'
 import { recordAnalyticsEvent } from '@/lib/analytics'
@@ -18,6 +19,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import Dropzone, { type FileRejection } from 'react-dropzone'
 import { useUploadRecordingStore } from '@/stores/use-upload-recording-store'
+import { useErrorPageTitle } from '@/hooks/use-error-page-title'
 import { Controller, FormProvider } from 'react-hook-form'
 
 export const UNSUPPORTED_FORMAT_MESSAGE =
@@ -34,6 +36,8 @@ export const AudioUploadForm = () => {
   const file = form.watch('file')
   const [fileError, setFileError] = useState<string | null>(null)
   const startUpload = useUploadRecordingStore((store) => store.startUpload)
+
+  useErrorPageTitle(Boolean(fileError))
 
   const handleDropRejected = (rejections: FileRejection[]) => {
     const isTooLarge = rejections.some((rejection) =>
@@ -76,6 +80,13 @@ export const AudioUploadForm = () => {
     <FormProvider {...form}>
       <form onSubmit={handleSubmit} noValidate>
         <GovukFormGroup hasError={!!fileError}>
+          <GovukLabel
+            id="file-upload-label"
+            htmlFor="file-upload-input"
+            className="govuk-visually-hidden"
+          >
+            Upload a file
+          </GovukLabel>
           <GovukHint>Maximum file size: {MAX_UPLOAD_FILE_SIZE_LABEL}</GovukHint>
           {fileError && (
             <p className="govuk-error-message" role="alert">
@@ -104,11 +115,13 @@ export const AudioUploadForm = () => {
                   <GovukFileUpload
                     {...getRootProps()}
                     className="govuk-!-margin-bottom-4"
+                    buttonId="file-upload"
+                    labelId="file-upload-label"
                     fileName={file instanceof File ? file.name : undefined}
                     isDragging={isDragActive}
                     onChoose={open}
                   >
-                    <input {...getInputProps()} />
+                    <input {...getInputProps()} id="file-upload-input" hidden />
                   </GovukFileUpload>
                 )}
               </Dropzone>

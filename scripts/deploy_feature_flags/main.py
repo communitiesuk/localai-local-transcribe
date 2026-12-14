@@ -4,7 +4,7 @@ currently deployed.
 
 All arguments can also be supplied via the equivalent env vars:
 APPCONFIG_APPLICATION_ID, APPCONFIG_ENVIRONMENT_ID, APPCONFIG_CONFIGURATION_PROFILE_ID,
-APPCONFIG_DEPLOYMENT_STRATEGY_ID, APPCONFIG_FEATURE_FLAGS_FILE.
+APPCONFIG_DEPLOYMENT_STRATEGY_ID, APPCONFIG_KMS_KEY_IDENTIFIER, APPCONFIG_FEATURE_FLAGS_FILE.
 """
 
 from __future__ import annotations
@@ -53,6 +53,13 @@ def parse_args() -> argparse.Namespace:
         "--deployment-strategy-id",
         default=os.environ.get("APPCONFIG_DEPLOYMENT_STRATEGY_ID"),
         required="APPCONFIG_DEPLOYMENT_STRATEGY_ID" not in os.environ,
+    )
+    parser.add_argument(
+        "--kms-key-identifier",
+        default=os.environ.get("APPCONFIG_KMS_KEY_IDENTIFIER"),
+        required="APPCONFIG_KMS_KEY_IDENTIFIER" not in os.environ,
+        help="KMS key ID/ARN used to encrypt the hosted configuration version. Required by AWS "
+        "AppConfig's StartDeployment API when the configuration profile uses a customer managed key.",
     )
     parser.add_argument(
         "--feature-flags-file",
@@ -104,6 +111,7 @@ def _create_and_deploy_new_version(
             args.configuration_profile_id,
             args.deployment_strategy_id,
             new_version,
+            args.kms_key_identifier,
         )
     except ClientError:
         logger.exception("Failed to start feature flag deployment.")

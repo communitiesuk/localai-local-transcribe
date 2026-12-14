@@ -52,3 +52,8 @@ output "app_config_deployment_strategy_id" {
   value       = module.app_config.deployment_strategy_id
   description = "The id of the AppConfig deployment strategy"
 }
+
+output "app_config_kms_key_arn" {
+  value       = module.app_config.kms_key_arn
+  description = "The ARN of the KMS key used to encrypt AppConfig hosted configuration data"
+}
