@@ -5,6 +5,7 @@ type Props = {
   className?: string
   children: React.ReactNode
   as?: 'h1' | 'h2' | 'h3'
+  ref?: React.Ref<HTMLHeadingElement>
 } & Omit<React.HTMLAttributes<HTMLHeadingElement>, 'className' | 'children'>
 
 export function GovukHeading({
@@ -12,10 +13,11 @@ export function GovukHeading({
   className,
   as: Tag = 'h1',
   children,
+  ref,
   ...rest
 }: Props) {
   return (
-    <Tag {...rest} className={cn(`govuk-heading-${size}`, className)}>
+    <Tag ref={ref} {...rest} className={cn(`govuk-heading-${size}`, className)}>
       {children}
     </Tag>
   )
