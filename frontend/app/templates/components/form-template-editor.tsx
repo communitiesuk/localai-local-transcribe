@@ -267,215 +267,225 @@ export const FormTemplateEditor = ({
           )}
 
           <div className="flex flex-col gap-3">
-            {fieldArray.fields.map((field, index, array) => (
-              <div key={field.id} className="govuk-summary-card">
-                <div className="govuk-summary-card__title-wrapper">
-                  <h4 className="govuk-summary-card__title">
-                    Section {index + 1}
-                  </h4>
-                  <ul className="govuk-summary-card__actions">
-                    <li className="govuk-summary-card__action">
-                      <button
-                        type="button"
-                        className="govuk-link govuk-body-s govuk-!-font-weight-bold"
-                        disabled={index === 0}
-                        onClick={() => {
-                          const newIndex = index - 1
+            {fieldArray.fields.map((field, index, array) => {
+              const titleRegistration = form.register(
+                `questions.${index}.title`,
+                {
+                  required: {
+                    value: true,
+                    message: 'Enter a section heading',
+                  },
+                }
+              )
 
-                          if (newIndex === 0) {
-                            const target = moveDownRefs.current[index]
-                            target?.focus()
-                            target?.scrollIntoView?.({ block: 'nearest' })
-                          }
+              return (
+                <div key={field.id} className="govuk-summary-card">
+                  <div className="govuk-summary-card__title-wrapper">
+                    <h4 className="govuk-summary-card__title">
+                      Section {index + 1}
+                    </h4>
+                    <ul className="govuk-summary-card__actions">
+                      <li className="govuk-summary-card__action">
+                        <button
+                          type="button"
+                          className="govuk-link govuk-body-s govuk-!-font-weight-bold"
+                          disabled={index === 0}
+                          onClick={() => {
+                            const newIndex = index - 1
 
-                          fieldArray.swap(index, newIndex)
-                          setAnnouncement(
-                            `Section ${index + 1} moved up to section ${newIndex + 1} of ${array.length}`
-                          )
-                        }}
-                        aria-label={`Move up - section ${index + 1}`}
-                        ref={(el) => {
-                          moveUpRefs.current[index] = el
-                        }}
-                      >
-                        Move up
-                      </button>
-                    </li>
-                    <li className="govuk-summary-card__action">
-                      <button
-                        type="button"
-                        className="govuk-link govuk-body-s govuk-!-font-weight-bold"
-                        disabled={index === array.length - 1}
-                        onClick={() => {
-                          const newIndex = index + 1
-                          // Same pre-emptive focus as "Move up" - avoid the
-                          // forced blur when "Move down" becomes disabled.
-                          if (newIndex === array.length - 1) {
-                            const target = moveUpRefs.current[index]
-                            target?.focus()
-                            target?.scrollIntoView?.({ block: 'nearest' })
-                          }
-
-                          fieldArray.swap(index, newIndex)
-                          setAnnouncement(
-                            `Section ${index + 1} moved down to section ${newIndex + 1} of ${array.length}`
-                          )
-                        }}
-                        aria-label={`Move down - section ${index + 1}`}
-                        ref={(el) => {
-                          moveDownRefs.current[index] = el
-                        }}
-                      >
-                        Move down
-                      </button>
-                    </li>
-                    <li className="govuk-summary-card__action">
-                      <button
-                        type="button"
-                        className="govuk-link govuk-body-s govuk-!-font-weight-bold"
-                        disabled={array.length === 1}
-                        onClick={() => {
-                          const remainingCount = array.length - 1
-                          const hasNext = index < array.length - 1
-                          const hasPrevious = index > 0
-
-                          // The section that ends up at this new index, and
-                          // the index its own buttons currently sit at
-                          // (before removal shifts anything).
-                          let newIndex: number | null = null
-                          let currentRefIndex: number | null = null
-                          if (hasNext) {
-                            newIndex = index
-                            currentRefIndex = index + 1
-                          } else if (hasPrevious) {
-                            newIndex = index - 1
-                            currentRefIndex = index - 1
-                          }
-
-                          let preTarget: HTMLButtonElement | null = null
-                          if (newIndex !== null && currentRefIndex !== null) {
-                            const moveUpDisabledAfter = newIndex === 0
-                            const moveDownDisabledAfter =
-                              newIndex === remainingCount - 1
-                            if (!moveUpDisabledAfter) {
-                              preTarget = moveUpRefs.current[currentRefIndex]
-                            } else if (!moveDownDisabledAfter) {
-                              preTarget = moveDownRefs.current[currentRefIndex]
+                            if (newIndex === 0) {
+                              const target = moveDownRefs.current[index]
+                              target?.focus()
+                              target?.scrollIntoView?.({ block: 'nearest' })
                             }
-                          }
 
-                          const target = preTarget ?? addSectionRef.current
-                          target?.focus()
-                          target?.scrollIntoView?.({ block: 'nearest' })
-
-                          fieldArray.remove(index)
-                          setAnnouncement(
-                            `Section ${index + 1} removed. ${remainingCount} section${remainingCount === 1 ? '' : 's'} remaining`
-                          )
-                        }}
-                        aria-label={`Remove section ${index + 1}`}
-                      >
-                        Remove
-                      </button>
-                    </li>
-                  </ul>
-                </div>
-                <div className="govuk-summary-card__content">
-                  <div className="flex flex-col gap-3">
-                    <GovukFormGroup
-                      hasError={!!errors.questions?.[index]?.title}
-                      className="govuk-!-margin-bottom-0"
-                    >
-                      <GovukLabel htmlFor={`section-heading-${index}`}>
-                        Section heading
-                      </GovukLabel>
-                      {errors.questions?.[index]?.title?.message && (
-                        <p
-                          id={`section-heading-${index}-error`}
-                          className="govuk-error-message"
+                            fieldArray.swap(index, newIndex)
+                            setAnnouncement(
+                              `Section ${index + 1} moved up to section ${newIndex + 1} of ${array.length}`
+                            )
+                          }}
+                          aria-label={`Move up - section ${index + 1}`}
+                          ref={(el) => {
+                            moveUpRefs.current[index] = el
+                          }}
                         >
-                          <span className="govuk-visually-hidden">Error:</span>{' '}
-                          {errors.questions[index].title.message}
-                        </p>
-                      )}
-                      {(() => {
-                        const titleRegistration = form.register(
-                          `questions.${index}.title`,
-                          {
+                          Move up
+                        </button>
+                      </li>
+                      <li className="govuk-summary-card__action">
+                        <button
+                          type="button"
+                          className="govuk-link govuk-body-s govuk-!-font-weight-bold"
+                          disabled={index === array.length - 1}
+                          onClick={() => {
+                            const newIndex = index + 1
+                            // Same pre-emptive focus as "Move up" - avoid the
+                            // forced blur when "Move down" becomes disabled.
+                            if (newIndex === array.length - 1) {
+                              const target = moveUpRefs.current[index]
+                              target?.focus()
+                              target?.scrollIntoView?.({ block: 'nearest' })
+                            }
+
+                            fieldArray.swap(index, newIndex)
+                            setAnnouncement(
+                              `Section ${index + 1} moved down to section ${newIndex + 1} of ${array.length}`
+                            )
+                          }}
+                          aria-label={`Move down - section ${index + 1}`}
+                          ref={(el) => {
+                            moveDownRefs.current[index] = el
+                          }}
+                        >
+                          Move down
+                        </button>
+                      </li>
+                      <li className="govuk-summary-card__action">
+                        <button
+                          type="button"
+                          className="govuk-link govuk-body-s govuk-!-font-weight-bold"
+                          disabled={array.length === 1}
+                          onClick={() => {
+                            const remainingCount = array.length - 1
+                            const hasNext = index < array.length - 1
+                            const hasPrevious = index > 0
+
+                            // The section that ends up at this new index, and
+                            // the index its own buttons currently sit at
+                            // (before removal shifts anything).
+                            let newIndex: number | null = null
+                            let currentRefIndex: number | null = null
+                            if (hasNext) {
+                              newIndex = index
+                              currentRefIndex = index + 1
+                            } else if (hasPrevious) {
+                              newIndex = index - 1
+                              currentRefIndex = index - 1
+                            }
+
+                            let preTarget:
+                              HTMLButtonElement | HTMLInputElement | null = null
+                            if (newIndex !== null && currentRefIndex !== null) {
+                              const moveUpDisabledAfter = newIndex === 0
+                              const moveDownDisabledAfter =
+                                newIndex === remainingCount - 1
+                              if (!moveUpDisabledAfter) {
+                                preTarget = moveUpRefs.current[currentRefIndex]
+                              } else if (!moveDownDisabledAfter) {
+                                preTarget =
+                                  moveDownRefs.current[currentRefIndex]
+                              } else {
+                                preTarget =
+                                  sectionHeadingRefs.current[currentRefIndex]
+                              }
+                            }
+
+                            const target = preTarget ?? addSectionRef.current
+                            target?.focus()
+                            target?.scrollIntoView?.({ block: 'nearest' })
+
+                            fieldArray.remove(index)
+                            setAnnouncement(
+                              `Section ${index + 1} removed. ${remainingCount} section${remainingCount === 1 ? '' : 's'} remaining`
+                            )
+                          }}
+                          aria-label={`Remove section ${index + 1}`}
+                        >
+                          Remove
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
+                  <div className="govuk-summary-card__content">
+                    <div className="flex flex-col gap-3">
+                      <GovukFormGroup
+                        hasError={!!errors.questions?.[index]?.title}
+                        className="govuk-!-margin-bottom-0"
+                      >
+                        <GovukLabel htmlFor={`section-heading-${index}`}>
+                          Section heading
+                        </GovukLabel>
+                        {errors.questions?.[index]?.title?.message && (
+                          <p
+                            id={`section-heading-${index}-error`}
+                            className="govuk-error-message"
+                          >
+                            <span className="govuk-visually-hidden">
+                              Error:
+                            </span>{' '}
+                            {errors.questions[index].title.message}
+                          </p>
+                        )}
+                        <GovukInput
+                          id={`section-heading-${index}`}
+                          aria-invalid={!!errors.questions?.[index]?.title}
+                          aria-describedby={
+                            errors.questions?.[index]?.title
+                              ? `section-heading-${index}-error`
+                              : undefined
+                          }
+                          {...titleRegistration}
+                          ref={(el) => {
+                            titleRegistration.ref(el)
+                            sectionHeadingRefs.current[index] = el
+                          }}
+                        />
+                      </GovukFormGroup>
+                      <GovukFormGroup
+                        hasError={!!errors.questions?.[index]?.description}
+                        className="govuk-!-margin-bottom-0"
+                      >
+                        <GovukLabel htmlFor={`section-information-${index}`}>
+                          Section information
+                        </GovukLabel>
+                        {errors.questions?.[index]?.description?.message && (
+                          <p
+                            id={`section-information-${index}-error`}
+                            className="govuk-error-message"
+                          >
+                            <span className="govuk-visually-hidden">
+                              Error:
+                            </span>{' '}
+                            {errors.questions[index].description.message}
+                          </p>
+                        )}
+                        <GovukTextarea
+                          id={`section-information-${index}`}
+                          rows={3}
+                          aria-invalid={
+                            !!errors.questions?.[index]?.description
+                          }
+                          aria-describedby={
+                            errors.questions?.[index]?.description
+                              ? `section-information-${index}-error`
+                              : undefined
+                          }
+                          {...form.register(`questions.${index}.description`, {
                             required: {
                               value: true,
-                              message: 'Enter a section heading',
+                              message: 'Enter section information',
                             },
-                          }
-                        )
-                        return (
-                          <GovukInput
-                            id={`section-heading-${index}`}
-                            aria-invalid={!!errors.questions?.[index]?.title}
-                            aria-describedby={
-                              errors.questions?.[index]?.title
-                                ? `section-heading-${index}-error`
-                                : undefined
-                            }
-                            {...titleRegistration}
-                            ref={(el) => {
-                              titleRegistration.ref(el)
-                              sectionHeadingRefs.current[index] = el
-                            }}
-                          />
-                        )
-                      })()}
-                    </GovukFormGroup>
-                    <GovukFormGroup
-                      hasError={!!errors.questions?.[index]?.description}
-                      className="govuk-!-margin-bottom-0"
-                    >
-                      <GovukLabel htmlFor={`section-information-${index}`}>
-                        Section information
-                      </GovukLabel>
-                      {errors.questions?.[index]?.description?.message && (
-                        <p
-                          id={`section-information-${index}-error`}
-                          className="govuk-error-message"
-                        >
-                          <span className="govuk-visually-hidden">Error:</span>{' '}
-                          {errors.questions[index].description.message}
-                        </p>
-                      )}
-                      <GovukTextarea
-                        id={`section-information-${index}`}
-                        rows={3}
-                        aria-invalid={!!errors.questions?.[index]?.description}
-                        aria-describedby={
-                          errors.questions?.[index]?.description
-                            ? `section-information-${index}-error`
-                            : undefined
-                        }
-                        {...form.register(`questions.${index}.description`, {
-                          required: {
-                            value: true,
-                            message: 'Enter section information',
-                          },
-                        })}
-                      />
-                    </GovukFormGroup>
-                    <GovukFormGroup className="govuk-!-margin-bottom-0">
-                      <GovukLabel htmlFor={`section-format-${index}`}>
-                        Format instructions (optional)
-                      </GovukLabel>
-                      <GovukTextarea
-                        id={`section-format-${index}`}
-                        className="govuk-!-margin-top-1"
-                        rows={3}
-                        {...form.register(
-                          `questions.${index}.format_instructions`
-                        )}
-                      />
-                    </GovukFormGroup>
+                          })}
+                        />
+                      </GovukFormGroup>
+                      <GovukFormGroup className="govuk-!-margin-bottom-0">
+                        <GovukLabel htmlFor={`section-format-${index}`}>
+                          Format instructions (optional)
+                        </GovukLabel>
+                        <GovukTextarea
+                          id={`section-format-${index}`}
+                          className="govuk-!-margin-top-1"
+                          rows={3}
+                          {...form.register(
+                            `questions.${index}.format_instructions`
+                          )}
+                        />
+                      </GovukFormGroup>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
 
           <div className="govuk-!-margin-top-3">

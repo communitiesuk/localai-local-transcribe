@@ -20,7 +20,7 @@ const TestWrapper = ({ questionCount }: { questionCount: number }) => {
       name: 'Template',
       content: '',
       description: 'A description',
-      type: 'custom' as TemplateData['type'],
+      type: 'form' as TemplateData['type'],
       questions: makeQuestions(questionCount),
     },
   })
@@ -116,9 +116,9 @@ describe('FormTemplateEditor remove focus', () => {
     ).toHaveFocus()
   })
 
-  it('moves focus to the add section button when both move buttons end up disabled', async () => {
+  it('moves focus to the lone remaining section heading input when both move buttons end up disabled', async () => {
     const user = userEvent.setup()
-    render(<TestWrapper questionCount={2} />)
+    const { container } = render(<TestWrapper questionCount={2} />)
 
     const removeSection2 = screen.getByRole('button', {
       name: 'Remove section 2',
@@ -126,8 +126,9 @@ describe('FormTemplateEditor remove focus', () => {
     removeSection2.focus()
     await user.click(removeSection2)
 
-    // Only one section remains, so both move buttons are disabled.
-    expect(screen.getByRole('button', { name: 'Add section' })).toHaveFocus()
+    // Only one section remains, so both move buttons are disabled - focus
+    // should land on that section's heading input.
+    expect(container.querySelector('#section-heading-0')).toHaveFocus()
   })
 })
 
