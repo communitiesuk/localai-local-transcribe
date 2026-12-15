@@ -251,7 +251,11 @@ const ControlledEditor = ({
     <div
       id="template-content"
       tabIndex={-1}
-      onFocus={() => editor?.commands.focus()}
+      onFocus={(event) => {
+        if (event.target === event.currentTarget) {
+          editor?.commands.focus()
+        }
+      }}
       aria-describedby="template-content-hint"
       className={cn('govuk-textarea p-0', hasError && 'govuk-textarea--error')}
     >
