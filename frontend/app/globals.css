@@ -114,7 +114,13 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply outline-ring/50;
+  }
+
+  /*Added in AIILG-1326. The global border style was overriding the component level border styles, so we don't apply the
+  global border colour to govuk components. This was changing the colour of the arrow on govuk-details__summary*/
+  :where(:not([class^='govuk-'], [class*=' govuk-'])) {
+    @apply border-border;
   }
 
   body {

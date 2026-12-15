@@ -82,7 +82,6 @@ azure-storage-blob = "^12.26.0"
 azure-identity = "^1.23.1"
 jinja2 = "^3.1.4"
 pydantic = {extras = ["email"], version = "^2.13.4"}
-orjson = "^3.11.9"
 notifications-python-client = "^12.1.0"
 fsspec = {version = ">=2026.6.0", extras = ["http"]}
 anthropic = "^2.3.0"
@@ -195,7 +194,7 @@ exclude = ["alembic/*", "tests/*", "terraform/*", "viewer/*", "documentation/*"]
 
 
 [[tool.mypy.overrides]]
-module = ["ffmpeg.*", "orjson"]
+module = ["ffmpeg.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
