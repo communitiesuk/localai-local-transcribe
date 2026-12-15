@@ -33,3 +33,8 @@ variable "alarm_email_addresses" {
   description = "Map of non-sensitive identifiers to email addresses notified when a quarantine scan does not come back clean"
   sensitive   = true
 }
+
+variable "silver_image_tag" {
+  type        = string
+  description = "Tag of the image in the silver repository that the silver task runs. It is separate from the product image tag, so product deploys do not replace the task definition"
+}
