@@ -1,6 +1,7 @@
 'use client'
 
 import { cn } from '@/lib/utils'
+import { forwardRef } from 'react'
 
 type Variant = 'primary' | 'secondary' | 'warning' | 'inverse' | 'link'
 
@@ -66,32 +67,38 @@ function useButtonClasses(
   )
 }
 
-export function GovukButton({
-  variant = 'primary',
-  isStartButton,
-  className,
-  children,
-  disabled,
-  type,
-  ...rest
-}: ButtonProps) {
-  const classes = useButtonClasses(variant, isStartButton, className)
-  const isDisabled = Boolean(disabled)
-  const isLink = variant === 'link'
+export const GovukButton = forwardRef<HTMLButtonElement, ButtonProps>(
+  function GovukButton(
+    {
+      variant = 'primary',
+      isStartButton,
+      className,
+      children,
+      disabled,
+      type,
+      ...rest
+    },
+    ref
+  ) {
+    const classes = useButtonClasses(variant, isStartButton, className)
+    const isDisabled = Boolean(disabled)
+    const isLink = variant === 'link'
 
-  return (
-    <button
-      {...rest}
-      type={type ?? (isLink ? 'button' : 'submit')}
-      disabled={isDisabled}
-      className={classes}
-      data-module={isLink ? undefined : 'govuk-button'}
-    >
-      {children}
-      {isStartButton && !isLink && <StartIcon />}
-    </button>
-  )
-}
+    return (
+      <button
+        {...rest}
+        ref={ref}
+        type={type ?? (isLink ? 'button' : 'submit')}
+        disabled={isDisabled}
+        className={classes}
+        data-module={isLink ? undefined : 'govuk-button'}
+      >
+        {children}
+        {isStartButton && !isLink && <StartIcon />}
+      </button>
+    )
+  }
+)
 
 export function GovukButtonLink({
   variant = 'primary',
