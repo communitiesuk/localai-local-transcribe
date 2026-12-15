@@ -1,4 +1,12 @@
-"""Fails if the loadtest environment could be given anything belonging to Sentry."""
+"""Fails if the loadtest environment could be given anything belonging to Sentry.
+
+Covers only the paths the sentry_dsn_arn validation in terraform/modules/ecs/variables.tf cannot
+reach. The backend and worker DSN arrives from SSM at task launch and is guarded there; these two
+are not:
+
+
+
+"""
 
 import sys
 from pathlib import Path
