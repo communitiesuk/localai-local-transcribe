@@ -1,6 +1,11 @@
 import { GovukBody, GovukHeading } from '@/components/govuk'
+import { Metadata } from 'next'
 
-export default function SupportPage() {
+export const metadata: Metadata = {
+  title: 'Support',
+}
+
+export default async function SupportPage() {
   return (
     <div className="govuk-grid-row">
       <div className="govuk-grid-column-full">
@@ -21,7 +26,7 @@ export default function SupportPage() {
         </GovukBody>
 
         <GovukBody size="l" className="govuk-!-margin-bottom-0">
-          Someone from the Local Transcribe team will respond within 5 working
+          Someone from theLocal Transcribe team will respond within 5 working
           days.
         </GovukBody>
       </div>

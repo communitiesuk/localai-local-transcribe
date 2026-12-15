@@ -79,7 +79,10 @@ module "evals" {
   availability_zone      = module.networking.private_subnets[0].availability_zone
   private_route_table_id = module.networking.private_route_table_id
   ecs_cluster_name       = module.ecs.ecs_cluster_name
-  alarm_email_address    = var.alarm_email_address
+  alarm_email_addresses  = var.alarm_email_addresses
+  # No silver container image has been built yet. The silver image ticket builds it. Until then
+  # a started task fails when ECS cannot pull this tag.
+  silver_image_tag = "not-built"
 }
 
 module "frontdoor" {
@@ -289,7 +292,7 @@ module "monitoring" {
 
   environment_name                    = local.environment_name
   cloudwatch_log_expiration_days      = local.cloudwatch_log_expiration_days
-  alarm_email_addresses               = local.alarm_email_addresses
+  alarm_email_addresses               = var.alarm_email_addresses
   alb_name                            = module.frontdoor.load_balancer.name
   alb_arn_suffix                      = module.frontdoor.load_balancer.arn_suffix
   alb_target_group_arn_suffix         = module.frontdoor.load_balancer.target_group_arn_suffix
