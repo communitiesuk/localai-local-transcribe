@@ -7315,8 +7315,4 @@ propcache = ">=0.2.1"
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.14,<3.15"
-<<<<<<< HEAD
-content-hash = "80b47bf24ba22e2b38827b6f26487a87290a32d6a82b946af8d24bad8f09048e"
-=======
 content-hash = "90d541b5ee2baf1e6e95935b3a38da23489657984a95635927fa2f761183e481"
->>>>>>> development
