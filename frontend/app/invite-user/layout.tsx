@@ -7,7 +7,7 @@ export default function AdminAddUserLayout({
   children: ReactNode
 }) {
   return (
-    <div className="p-6 pt-1">
+    <div className="govuk-!-padding-top-1 govuk-!-padding-bottom-5">
       <GovukBackLink />
       {children}
     </div>

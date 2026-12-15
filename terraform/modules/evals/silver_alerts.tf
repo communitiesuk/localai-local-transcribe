@@ -54,9 +54,10 @@ resource "aws_sns_topic_policy" "silver_alerts" {
 }
 
 resource "aws_sns_topic_subscription" "silver_alerts_email" {
+  for_each  = nonsensitive(toset(keys(var.alarm_email_addresses)))
   topic_arn = aws_sns_topic.silver_alerts.arn
   protocol  = "email"
-  endpoint  = var.alarm_email_address
+  endpoint  = var.alarm_email_addresses[each.value]
 }
 
 # Fires when a silver task stops without starting, for example when the image cannot be

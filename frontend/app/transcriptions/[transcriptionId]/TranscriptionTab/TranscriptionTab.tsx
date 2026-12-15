@@ -1,7 +1,12 @@
 import { SpeakerEditor } from '@/app/transcriptions/[transcriptionId]/TranscriptionTab/SpeakerEditor'
 import { SpeakerNameInlineEditor } from '@/app/transcriptions/[transcriptionId]/TranscriptionTab/SpeakerNameInlineEditor'
 import { TranscriptionTextArea } from '@/app/transcriptions/[transcriptionId]/TranscriptionTab/TranscriptionTextArea'
-import { GovukButton, GovukButtonGroup } from '@/components/govuk'
+import {
+  GovukButton,
+  GovukButtonGroup,
+  GovukFieldset,
+  GovukLegend,
+} from '@/components/govuk'
 import { ReviewGuardButton } from '@/components/review-guard/review-guard-button'
 import { downloadTranscriptDoc } from '@/lib/download-word-doc'
 import {
@@ -242,6 +247,7 @@ export function TranscriptionTab({
   const playingRef = useRef<HTMLDivElement | null>(null)
   const editSnapshotRef = useRef<DialogueEntry[]>([])
   const focusDialogueEntryRef = useRef<HTMLDivElement | null>(null)
+  const lineSelectorRefs = useRef<Array<HTMLInputElement | null>>([])
   const [time, setTime] = useState(0)
 
   const [isLineEditMode, setIsLineEditMode] = useState(false)
@@ -251,6 +257,17 @@ export function TranscriptionTab({
   const [selectedLineOriginalText, setSelectedLineOriginalText] = useState('')
   const [lineEditInProgress, setLineEditInProgress] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [lineSelectorFocus, setLineSelectorFocus] = useState<{
+    index: number
+  } | null>(null)
+
+  useEffect(() => {
+    if (!lineSelectorFocus) {
+      return
+    }
+
+    lineSelectorRefs.current[lineSelectorFocus.index]?.focus()
+  }, [lineSelectorFocus])
 
   const setError = useCallback(
     (error: string | null) => {
@@ -351,6 +368,7 @@ export function TranscriptionTab({
     if (selectedLineIndex == null) {
       return
     }
+    const editedLineIndex = selectedLineIndex
     setIsSaving(true)
     const newText =
       getValues(`entries.${selectedLineIndex}.text` as const) ?? ''
@@ -369,22 +387,22 @@ export function TranscriptionTab({
         title: 'Success',
         message: 'Line edit saved',
       })
-      setSelectedLineIndex(null)
-      setSelectedLineOriginalText('')
+      setSelectedLineOriginalText(newText)
       setLineEditInProgress(false)
       setError(null)
     } catch {
       setLineEditInProgress(false)
-      setSelectedLineIndex(null)
       setError('Failed to save line edit. Please try again.')
       // Error is handled in handleUpdateEntryText but a visual banner
       //isn't provided to relay to the user. Issue raised with the UCD team.
     } finally {
       setIsSaving(false)
+      setLineSelectorFocus({ index: editedLineIndex })
     }
   }
 
   const cancelLineEdit = () => {
+    const cancelledLineIndex = selectedLineIndex
     if (selectedLineIndex != null) {
       setValue(
         `entries.${selectedLineIndex}.text` as const,
@@ -392,11 +410,14 @@ export function TranscriptionTab({
         { shouldDirty: false }
       )
     }
-    setSelectedLineIndex(null)
     setSelectedLineOriginalText('')
     setLineEditInProgress(false)
     setError(null)
     clearBanner()
+    setSelectedLineIndex(null)
+    if (cancelledLineIndex != null) {
+      setLineSelectorFocus({ index: cancelledLineIndex })
+    }
   }
 
   const handleTextInput = useCallback(() => {
@@ -555,83 +576,93 @@ export function TranscriptionTab({
           )}
 
           <div className="flex flex-col gap-6">
-            {fields.map((field, index) => {
-              const entry = watchedEntries?.[index] ?? field
-              const isPlaying = isEntryPlaying(
-                time,
-                entry.start_time,
-                watchedEntries?.[index + 1]?.start_time
-              )
-              const isSelectedForEdit = selectedLineIndex === index
-              const isDialogueEntryToFocus = dialogueEntryIndexToFocus === index
+            <GovukFieldset>
+              {isLineEditMode && (
+                <GovukLegend className="govuk-visually-hidden">
+                  Select transcript line to edit
+                </GovukLegend>
+              )}
+              {fields.map((field, index) => {
+                const entry = watchedEntries?.[index] ?? field
+                const isPlaying = isEntryPlaying(
+                  time,
+                  entry.start_time,
+                  watchedEntries?.[index + 1]?.start_time
+                )
+                const isSelectedForEdit = selectedLineIndex === index
+                const isDialogueEntryToFocus =
+                  dialogueEntryIndexToFocus === index
 
-              return (
-                <div
-                  className={cn('dialogue-entry flex items-start gap-2', {
-                    'bg-[var(--govuk-surface-background-colour)]': isPlaying,
-                  })}
-                  key={field.id}
-                  ref={(el) => {
-                    if (isPlaying) {
-                      playingRef.current = el
-                    }
+                return (
+                  <div
+                    className={cn('dialogue-entry flex items-start gap-2', {
+                      'bg-[var(--govuk-surface-background-colour)]': isPlaying,
+                    })}
+                    key={field.id}
+                    ref={(el) => {
+                      if (isPlaying) {
+                        playingRef.current = el
+                      }
 
-                    if (isDialogueEntryToFocus) {
-                      focusDialogueEntryRef.current = el
-                    }
-                  }}
-                  tabIndex={isDialogueEntryToFocus ? -1 : undefined}
-                  data-testid={`dialogue-entry-${index}`}
-                >
-                  {hasRecordings && !isLineEditMode && (
-                    <button
-                      type="button"
-                      aria-label="Play from here"
-                      onClick={() => {
-                        if (audioRef.current) {
-                          audioRef.current.currentTime = entry.start_time
-                          if (audioRef.current.paused) {
-                            audioRef.current.play()
+                      if (isDialogueEntryToFocus) {
+                        focusDialogueEntryRef.current = el
+                      }
+                    }}
+                    tabIndex={isDialogueEntryToFocus ? -1 : undefined}
+                    data-testid={`dialogue-entry-${index}`}
+                  >
+                    {hasRecordings && !isLineEditMode && (
+                      <button
+                        type="button"
+                        aria-label={`Play from here (${entry.speaker}, line ${index + 1})`}
+                        onClick={() => {
+                          if (audioRef.current) {
+                            audioRef.current.currentTime = entry.start_time
+                            if (audioRef.current.paused) {
+                              audioRef.current.play()
+                            }
                           }
-                        }
-                      }}
-                      className="govuk-link govuk-link--no-visited-state mt-0.5 flex shrink-0 cursor-pointer items-center"
-                    >
-                      <PlayButton width={20} height={20} />
-                    </button>
-                  )}
+                        }}
+                        className="govuk-link govuk-link--no-visited-state mt-0.5 flex shrink-0 cursor-pointer items-center"
+                      >
+                        <PlayButton width={20} height={20} />
+                      </button>
+                    )}
 
-                  {isLineEditMode && (
-                    <input
-                      type="radio"
-                      id={`line-edit-${field.id}`}
-                      name="line-edit-selector"
-                      checked={isSelectedForEdit}
-                      onChange={() => selectLineForEdit(index)}
-                      aria-label={`Select line ${index + 1} to edit`}
-                      className="mt-1.5 shrink-0 cursor-pointer"
+                    {isLineEditMode && (
+                      <input
+                        type="radio"
+                        id={`line-edit-${field.id}`}
+                        name="line-edit-selector"
+                        checked={isSelectedForEdit}
+                        onChange={() => selectLineForEdit(index)}
+                        aria-label={`Select line ${index + 1} to edit (${entry.speaker})`}
+                        ref={(element) => {
+                          lineSelectorRefs.current[index] = element
+                        }}
+                        className="mt-1.5 shrink-0 cursor-pointer"
+                      />
+                    )}
+
+                    <SpeakerNameInlineEditor
+                      entry={entry}
+                      index={index}
+                      onUpdateAll={handleRenameSpeakerEverywhere}
+                      onUpdateSingle={handleRenameSingleSpeaker}
+                      editing={isLineEditMode}
+                      onOpen={onDismissBanner}
                     />
-                  )}
-
-                  <SpeakerNameInlineEditor
-                    entry={entry}
-                    index={index}
-                    onUpdateAll={handleRenameSpeakerEverywhere}
-                    onUpdateSingle={handleRenameSingleSpeaker}
-                    editing={isLineEditMode}
-                    onOpen={onDismissBanner}
-                  />
-                  <TranscriptionTextArea
-                    control={control}
-                    index={index}
-                    onSaveText={handleUpdateEntryText}
-                    editing={isLineEditMode ? isSelectedForEdit : false}
-                    lineEditMode={isLineEditMode}
-                    onTextInput={handleTextInput}
-                  />
-                </div>
-              )
-            })}
+                    <TranscriptionTextArea
+                      control={control}
+                      index={index}
+                      editing={isLineEditMode ? isSelectedForEdit : false}
+                      onTextInput={handleTextInput}
+                      speaker={entry.speaker}
+                    />
+                  </div>
+                )
+              })}
+            </GovukFieldset>
           </div>
         </form>
       </FormProvider>

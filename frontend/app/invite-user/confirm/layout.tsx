@@ -6,7 +6,7 @@ export default function InviteUserConfirmLayout({
   children: ReactNode
 }) {
   return (
-    <div className="p-6 pt-1">
+    <div className="govuk-!-padding-top-1 govuk-!-padding-bottom-5">
       <Suspense fallback={<div>Loading…</div>}>{children}</Suspense>
     </div>
   )

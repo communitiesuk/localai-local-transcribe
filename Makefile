@@ -25,10 +25,6 @@ test-cov:
 	poetry run pytest --cov --cov-report=html:htmlcov/cov --cov-report=xml --cov-report=term-missing
 	@echo "Coverage report generated in htmlcov/cov and coverage.xml"
 
-test-evals:
-	poetry run pytest tests/evals/ --cov=evals --cov-report=html:htmlcov/evals --cov-report=xml --cov-report=term-missing -o addopts=
-	@echo "Coverage report generated in htmlcov/evals"
-
 run_frontend:
 	cd frontend && npm run dev
 

@@ -2,6 +2,7 @@
 
 import { listLabelledTranscriptionsTranscriptionsLabelledGetOptions } from '@/lib/client/@tanstack/react-query.gen'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useRef, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { GovukHeading, GovukHint } from '@/components/govuk'
@@ -18,6 +19,7 @@ import {
   hrefWithParams,
   recordingSearchQueryFromSearchParams,
 } from '@/components/recent-meetings/search-recording-params'
+import { formatRecordedDateText } from '@/lib/utils'
 
 export const getPageNumbers = (
   currentPage: number,
@@ -46,7 +48,11 @@ export const formatDateOfBirth = (date: string | null | undefined) => {
   return `${day}/${month}/${year}`
 }
 
-export const PaginatedLabelledTranscriptions = () => {
+type Props = {
+  focusHeading: () => void
+}
+
+export const PaginatedLabelledTranscriptions = ({ focusHeading }: Props) => {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -57,6 +63,8 @@ export const PaginatedLabelledTranscriptions = () => {
   const {
     data: paginatedResponse,
     isLoading,
+    isFetching,
+    isPlaceholderData,
     error,
   } = useQuery({
     ...listLabelledTranscriptionsTranscriptionsLabelledGetOptions({
@@ -71,6 +79,25 @@ export const PaginatedLabelledTranscriptions = () => {
         : false,
     placeholderData: keepPreviousData,
   })
+
+  const searchParamsJSON = JSON.stringify({
+    page: currentPage,
+    search: searchQuery,
+  })
+  const previousSearchParamsJSON = useRef(searchParamsJSON)
+  const focusPending = useRef(false)
+
+  useEffect(() => {
+    if (previousSearchParamsJSON.current !== searchParamsJSON) {
+      previousSearchParamsJSON.current = searchParamsJSON
+      focusPending.current = true
+    }
+
+    if (focusPending.current && !isFetching && !isPlaceholderData) {
+      focusPending.current = false
+      focusHeading()
+    }
+  }, [focusHeading, isFetching, isPlaceholderData, searchParamsJSON])
 
   if (paginatedResponse && paginatedResponse.total_pages < currentPage) {
     const params = new URLSearchParams(searchParams)
@@ -91,6 +118,16 @@ export const PaginatedLabelledTranscriptions = () => {
     ) : (
       '—'
     )
+
+  const formatRecordingIdentifier = (
+    transcription: (typeof transcriptions)[number]
+  ) => {
+    if (transcription.client_name)
+      return `with name ${transcription.client_name}`
+    if (transcription.title) return `with subject label ${transcription.title}`
+    if (transcription.case_id) return `with case id ${transcription.case_id}`
+    return 'title unknown'
+  }
 
   return (
     <div>
@@ -164,6 +201,19 @@ export const PaginatedLabelledTranscriptions = () => {
                         href={`/transcriptions/${transcription.id}`}
                       >
                         View
+                        <span className={'govuk-visually-hidden'}>
+                          {' '}
+                          link to recording{' '}
+                          {formatRecordingIdentifier(transcription)}, recorded
+                          on{' '}
+                          {formatRecordedDateText(
+                            transcription.date_of_recording
+                          ) ??
+                            formatRecordedDateText(
+                              transcription.created_datetime
+                            ) ??
+                            'unknown date'}
+                        </span>
                       </Link>
                     </GovukTableCell>
                   </GovukTableRow>

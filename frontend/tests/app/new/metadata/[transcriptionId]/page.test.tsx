@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { act, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import AddRecordingMetadataPage from '@/app/new/metadata/[transcriptionId]/page'
+import AddRecordingMetadataPageClient from '@/app/new/metadata/[transcriptionId]/add-recording-metadata-page-client'
 
 vi.mock('@/lib/client/@tanstack/react-query.gen', () => ({
   getTranscriptionTranscriptionsTranscriptionIdGetOptions: vi.fn(() => ({
@@ -45,28 +45,22 @@ describe('<AddRecordingMetadataPage />', () => {
     } as any)
   })
 
-  const renderPage = async (search: string) => {
+  const renderPage = (search: string) => {
     vi.mocked(useSearchParams).mockReturnValue(
       new URLSearchParams(search) as any
     )
 
-    await act(async () =>
-      render(
-        <AddRecordingMetadataPage
-          params={Promise.resolve({ transcriptionId: 'transcription-1' })}
-        />
-      )
-    )
+    render(<AddRecordingMetadataPageClient transcriptionId="transcription-1" />)
   }
 
-  it('keeps telling the user the recording stopped at the limit', async () => {
-    await renderPage('stoppedAtLimit=true')
+  it('keeps telling the user the recording stopped at the limit', () => {
+    renderPage('stoppedAtLimit=true')
 
     expect(screen.getByText(limitWarning)).toBeInTheDocument()
   })
 
-  it('says nothing about the limit when the recording was stopped by the user', async () => {
-    await renderPage('')
+  it('says nothing about the limit when the recording was stopped by the user', () => {
+    renderPage('')
 
     expect(screen.queryByText(limitWarning)).not.toBeInTheDocument()
   })

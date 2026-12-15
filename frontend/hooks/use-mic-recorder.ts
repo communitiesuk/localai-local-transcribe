@@ -5,7 +5,7 @@ import { recordAnalyticsEvent } from '@/lib/analytics'
 import { useWakeLock } from '@/hooks/use-wake-lock'
 import { type TranscriptionForm } from '@/hooks/use-start-transcription'
 import { useRecordingDb } from '@/providers/transcription-db-provider'
-import { OFFLINE_RECORDINGS_ENABLED } from '@/lib/constants'
+import { useFeatureFlag } from '@/hooks/use-feature-flags'
 import { AudioDevice } from '@/components/audio/microphone-permission'
 import { useRecordingUIStore } from '@/stores/use-recording-ui-store'
 import { useCountdown } from '@/hooks/use-countdown'
@@ -36,6 +36,9 @@ export function useMicRecorder({
   const selectedDeviceId = deviceOverride || selection?.deviceId || ''
   const form = useFormContext<TranscriptionForm>()
   const { addRecording, updateRecording } = useRecordingDb()
+  const { enabled: offlineRecordingsEnabled } = useFeatureFlag(
+    'offline_recordings_enabled'
+  )
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const [mediaRecorderStream, setMediaRecorderStream] =
     useState<MediaStream | null>(null)
@@ -98,7 +101,7 @@ export function useMicRecorder({
       mediaRecorderRef.current = mediaRecorder
       setMediaRecorderStream(mediaRecorder.stream)
 
-      if (OFFLINE_RECORDINGS_ENABLED) {
+      if (offlineRecordingsEnabled) {
         mediaRecorder.onstart = async () => {
           const recordingId = await addRecording(new Blob())
           form.setValue('recordingId', recordingId)
@@ -168,6 +171,7 @@ export function useMicRecorder({
   }, [
     addRecording,
     form,
+    offlineRecordingsEnabled,
     requestWakeLock,
     selectedDeviceId,
     setRecordedAudio,
