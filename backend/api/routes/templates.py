@@ -12,7 +12,8 @@ from sqlmodel import col, func, select
 
 from backend.api.dependencies import UserDep
 from backend.api.dependencies.get_session import SQLSessionDep
-from common.database.postgres_models import TemplateQuestion, TemplateType, Template
+from common.auth import is_admin_for_org
+from common.database.postgres_models import TemplateQuestion, TemplateType, Template, Organisation
 from common.prompts import PROMPT_INJECTION_INSTRUCTIONS
 from common.services.template_manager import TemplateManager, TemplateNotFoundError
 from common.settings import get_settings
@@ -28,7 +29,7 @@ from common.types import (
     PatchUserTemplateRequest,
     Question,
     TemplateMetadata,
-    TemplateResponse,
+    TemplateResponse, TemplateScope,
 )
 
 templates_router = APIRouter(tags=["Templates"])
@@ -127,6 +128,14 @@ async def get_user_template(user: UserDep, session: SQLSessionDep, template_id: 
 
 @templates_router.post("/user-templates")
 async def create_user_template(user: UserDep, session: SQLSessionDep, request: CreateUserTemplateRequest) -> None:
+    if request.scope is TemplateScope.ORGANISATIONAL:
+        organisation = await session.get(Organisation, user.organisation_id)
+        if not organisation:
+            raise HTTPException(status_code=400, detail="User does not belong to an organisation")
+        if not is_admin_for_org(user, organisation):
+            #auth error
+            raise HTTPException(status_code=403, detail="Only admins can create organisational level templates")
+
     existing_template = (
         await session.exec(
             select(Template).where(
@@ -144,7 +153,8 @@ async def create_user_template(user: UserDep, session: SQLSessionDep, request: C
         content=request.content,
         heading=request.heading,
         description=request.description,
-        user_id=user.id,
+        user_id=user.id if request.scope is TemplateScope.INDIVIDUAL else None,
+        organisation_id= user.organisation_id if request.scope is TemplateScope.ORGANISATIONAL else None,
         type=request.type,
         questions=[
             TemplateQuestion(

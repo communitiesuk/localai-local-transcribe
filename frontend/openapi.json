@@ -2801,6 +2801,13 @@
       },
       "CreateUserTemplateRequest": {
         "properties": {
+          "scope": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/TemplateScope" },
+              { "type": "null" }
+            ],
+            "default": "individual"
+          },
           "name": { "type": "string", "title": "Name" },
           "content": { "type": "string", "title": "Content" },
           "heading": { "type": "string", "title": "Heading", "default": "" },
@@ -3038,12 +3045,12 @@
             "title": "Template Name",
             "default": "General"
           },
-          "user_template_id": {
+          "template_id": {
             "anyOf": [
               { "type": "string", "format": "uuid" },
               { "type": "null" }
             ],
-            "title": "User Template Id"
+            "title": "Template Id"
           },
           "agenda": {
             "anyOf": [{ "type": "string" }, { "type": "null" }],
@@ -3501,6 +3508,11 @@
           "questions"
         ],
         "title": "TemplateResponse"
+      },
+      "TemplateScope": {
+        "type": "string",
+        "enum": ["individual", "organisational"],
+        "title": "TemplateScope"
       },
       "TemplateType": {
         "type": "string",
