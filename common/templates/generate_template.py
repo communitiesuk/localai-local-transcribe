@@ -1,6 +1,6 @@
 import markdownify
 
-from common.database.postgres_models import TemplateType, Transcription, UserTemplate
+from common.database.postgres_models import Template, TemplateType, Transcription
 from common.format_transcript import transcript_as_speaker_and_utterance
 from common.llm.client import FastOrBestLLM, create_default_chatbot
 from common.prompts import (
@@ -14,8 +14,8 @@ from common.prompts import (
 from common.types import MinuteAndHallucinations
 
 
-async def generate_user_template(
-    template: UserTemplate,
+async def generate_template(
+    template: Template,
     transcription: Transcription,
 ) -> MinuteAndHallucinations:
     if template.type == TemplateType.DOCUMENT:

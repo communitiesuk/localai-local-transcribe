@@ -20,7 +20,7 @@ from common.database.postgres_models import (
     Transcription,
     User,
     UserRole,
-    UserTemplate,
+    Template,
 )
 from common.types import (
     Question,
@@ -168,7 +168,7 @@ def mock_minute() -> Minute:
         updated_datetime=datetime.now(tz=UTC),
         transcription_id=uuid4(),
         template_name="TEMPLATE",
-        user_template_id=None,
+        template_id=None,
         agenda="AGENDA",
         minute_versions=[],
     )
@@ -281,8 +281,8 @@ def mock_email_sender(mocker):
 
 
 @pytest.fixture
-def mock_user_template(mock_user) -> UserTemplate:
-    return UserTemplate(
+def mock_template(mock_user) -> Template:
+    return Template(
         id=uuid4(),
         user_id=mock_user.id,
         name="Test Template",

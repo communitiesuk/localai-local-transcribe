@@ -14,7 +14,7 @@ from sqlalchemy import (
     UniqueConstraint,
     false,
     literal_column,
-    text,
+    text, CheckConstraint,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, JSONB
 from sqlalchemy.dialects.postgresql import UUID as SAUUID
@@ -24,7 +24,7 @@ from sqlmodel import Field, Relationship, SQLModel, col, func
 
 from common.templates.name_normalisation import (
     TEMPLATE_NAME_TRIM_CHARS_SQL,
-    USER_TEMPLATE_NORMALISED_NAME_UNIQUE_INDEX,
+    TEMPLATE_NORMALISED_NAME_UNIQUE_INDEX,
 )
 
 
@@ -101,10 +101,10 @@ class Minute(BaseTableMixin, table=True):
     transcription_id: UUID = Field(foreign_key="transcription.id", ondelete="CASCADE")
     transcription: Mapped[Transcription] = Relationship(back_populates="minutes")
     template_name: str = Field(default="General")
-    user_template_id: UUID | None = Field(
-        foreign_key="user_template.id", nullable=True, ondelete="SET NULL", default=None
+    template_id: UUID | None = Field(
+        foreign_key="template.id", nullable=True, ondelete="SET NULL", default=None
     )
-    user_template: UserTemplate = Relationship(back_populates="minutes")
+    template: Template = Relationship(back_populates="minutes")
     agenda: str | None = Field(nullable=True, default=None)
     minute_versions: Mapped[list[MinuteVersion]] = Relationship(
         back_populates="minute",
@@ -276,19 +276,20 @@ class TemplateQuestion(BaseTableMixin, table=True):
     description: str
     format_instructions: str = Field(default="", sa_column_kwargs={"server_default": ""})
 
-    user_template_id: UUID = Field(foreign_key="user_template.id", ondelete="CASCADE")
-    user_template: UserTemplate = Relationship(back_populates="questions")
+    template_id: UUID = Field(foreign_key="template.id", ondelete="CASCADE")
+    template: Template = Relationship(back_populates="questions")
 
 
-class UserTemplate(BaseTableMixin, table=True):
-    __tablename__ = "user_template"
+class Template(BaseTableMixin, table=True):
+    __tablename__ = "template"
     __table_args__ = (
         Index(
-            USER_TEMPLATE_NORMALISED_NAME_UNIQUE_INDEX,
+            TEMPLATE_NORMALISED_NAME_UNIQUE_INDEX,
             "user_id",
             literal_column(f"lower(btrim(name::text, {TEMPLATE_NAME_TRIM_CHARS_SQL}))"),
             unique=True,
         ),
+        CheckConstraint("num_nonnulls(user_id, organisation_id) <= 1",)
     )
     created_datetime: datetime = Field(sa_column=created_datetime_column(), default=None)
     updated_datetime: datetime = Field(sa_column=updated_datetime_column(), default=None)
@@ -305,11 +306,12 @@ class UserTemplate(BaseTableMixin, table=True):
     )
 
     user_id: UUID | None = Field(default=None, foreign_key="user.id")
+    organisation_id: UUID | None = Field(default=None, foreign_key="organisation.id")
 
-    minutes: list[Minute] = Relationship(back_populates="user_template")
+    minutes: list[Minute] = Relationship(back_populates="template")
 
     questions: Mapped[list[TemplateQuestion]] = Relationship(
-        back_populates="user_template",
+        back_populates="template",
         passive_deletes="all",
         sa_relationship_kwargs={"order_by": TemplateQuestion.position},
     )
