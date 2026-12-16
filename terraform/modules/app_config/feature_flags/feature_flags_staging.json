@@ -1,5 +1,14 @@
 {
-  "flags": {},
-  "values": {},
+  "flags": {
+    "offline_recordings_enabled": {
+      "name": "offline_recordings_enabled",
+      "description": "Offline recordings feature flag"
+    }
+  },
+  "values": {
+    "offline_recordings_enabled": {
+      "enabled": false
+    }
+  },
   "version": "1"
 }

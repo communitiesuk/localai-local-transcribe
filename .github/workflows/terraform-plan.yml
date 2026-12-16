@@ -16,8 +16,6 @@ on:
     secrets:
       aws-account-id:
         required: true
-      alarm-email-address:
-        required: false
       alarm-email-addresses:
         required: false
 
@@ -62,7 +60,6 @@ jobs:
       # scripts/check_terraform_plan_not_published.py fails the build if it is used anywhere else.
       - name: Terraform plan
         env:
-          TF_VAR_alarm_email_address: ${{ secrets.alarm-email-address }}
           TF_VAR_alarm_email_addresses: ${{ secrets.alarm-email-addresses || '{}' }}
         run: terraform plan -no-color -input=false -out="$RUNNER_TEMP/tfplan" -lock=false -var="image_tag=${{ github.sha }}"
 

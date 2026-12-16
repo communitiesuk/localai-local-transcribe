@@ -2,6 +2,7 @@
 
 import { listLabelledTranscriptionsTranscriptionsLabelledGetOptions } from '@/lib/client/@tanstack/react-query.gen'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useRef, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { GovukHeading, GovukHint } from '@/components/govuk'
@@ -47,7 +48,11 @@ export const formatDateOfBirth = (date: string | null | undefined) => {
   return `${day}/${month}/${year}`
 }
 
-export const PaginatedLabelledTranscriptions = () => {
+type Props = {
+  focusHeading: () => void
+}
+
+export const PaginatedLabelledTranscriptions = ({ focusHeading }: Props) => {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -58,6 +63,8 @@ export const PaginatedLabelledTranscriptions = () => {
   const {
     data: paginatedResponse,
     isLoading,
+    isFetching,
+    isPlaceholderData,
     error,
   } = useQuery({
     ...listLabelledTranscriptionsTranscriptionsLabelledGetOptions({
@@ -72,6 +79,25 @@ export const PaginatedLabelledTranscriptions = () => {
         : false,
     placeholderData: keepPreviousData,
   })
+
+  const searchParamsJSON = JSON.stringify({
+    page: currentPage,
+    search: searchQuery,
+  })
+  const previousSearchParamsJSON = useRef(searchParamsJSON)
+  const focusPending = useRef(false)
+
+  useEffect(() => {
+    if (previousSearchParamsJSON.current !== searchParamsJSON) {
+      previousSearchParamsJSON.current = searchParamsJSON
+      focusPending.current = true
+    }
+
+    if (focusPending.current && !isFetching && !isPlaceholderData) {
+      focusPending.current = false
+      focusHeading()
+    }
+  }, [focusHeading, isFetching, isPlaceholderData, searchParamsJSON])
 
   if (paginatedResponse && paginatedResponse.total_pages < currentPage) {
     const params = new URLSearchParams(searchParams)

@@ -59,6 +59,11 @@ class Settings(BaseSettings):
         description="AppConfig configuration profile ID", default=None
     )
 
+    FEATURE_FLAG_PROVIDER_NAME: str = Field(
+        description="Feature flag provider type. Currently supported are: app_config",
+        default="app_config",
+    )
+
     ENVIRONMENT: str = "local"
     SENTRY_DSN: str | None = Field(description="Sentry DSN if using Sentry for telemetry", default=None)
 
