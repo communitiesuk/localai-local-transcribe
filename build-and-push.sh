@@ -62,12 +62,13 @@ case "$ENVIRONMENT" in
   staging)     EXPECTED_ACCOUNT_ALIAS="localtranscribe-Staging" ;;
   production)  EXPECTED_ACCOUNT_ALIAS="localtranscribe-Prod" ;;
   # Read from `aws iam list-account-aliases` in the Test account; do not guess it from the pattern above
-  loadtest)    EXPECTED_ACCOUNT_ALIAS="" ;;
+  loadtest)    EXPECTED_ACCOUNT_ALIAS="${LOADTEST_ACCOUNT_ALIAS:-}" ;;
 esac
 
 if [[ -z "$EXPECTED_ACCOUNT_ALIAS" ]]; then
   echo "Error: no expected AWS account alias is recorded for '${ENVIRONMENT}'."
-  echo "Run 'aws iam list-account-aliases' against that account and set it in build-and-push.sh."
+  echo "Run 'aws iam list-account-aliases' against that account, then record the alias in"
+  echo "build-and-push.sh or export it as LOADTEST_ACCOUNT_ALIAS."
   exit 1
 fi
 

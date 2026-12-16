@@ -103,6 +103,7 @@ module "frontdoor" {
   # Shield Advanced is subscribed per-account; check this account is covered before the first apply
   use_aws_shield_advanced = true
   maintenance_mode_on     = var.maintenance_mode_on
+  waf_rate_limit          = var.waf_rate_limit
   # The load generator has no way through this yet - see AIILG-1261's HLD section 9.1.
   enable_oidc_auth = true
 

@@ -37,6 +37,12 @@ variable "loadtest_services_running" {
   default     = false
 }
 
+variable "waf_rate_limit" {
+  description = "Requests per 5-minute window per IP before the rate-based WAF rule blocks. The generator sits behind this environment's NAT gateways, so every virtual user shares one IP and the other environments' default of 2000 would block the run rather than measure it"
+  type        = number
+  default     = 100000
+}
+
 variable "frontend_task_desired_count" {
   description = "Target number of frontend tasks when loadtest_services_running is true - matches prod"
   type        = number
