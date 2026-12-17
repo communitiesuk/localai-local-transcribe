@@ -138,6 +138,7 @@ function GovukTabsBase({
         {panels.map((panel) => (
           <li
             key={panel.props.id}
+            role="presentation"
             className={cn('govuk-tabs__list-item', {
               'govuk-tabs__list-item--selected':
                 panel.props.id === stableActiveTab,

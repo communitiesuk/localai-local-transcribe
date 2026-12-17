@@ -248,3 +248,15 @@ audio::-webkit-media-controls-enclosure {
     align-items: flex-start;
   }
 }
+
+// GOV.UK applies the tab treatment only from 641px, so below that nothing hides the other panels.
+@media (max-width: 640px) {
+  .govuk-tabs__panel--hidden {
+    display: none;
+  }
+
+  .govuk-tabs__list-item--selected .govuk-tabs__tab {
+    font-weight: index.$govuk-font-weight-bold;
+    text-decoration: none;
+  }
+}
