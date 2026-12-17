@@ -1,4 +1,5 @@
 data "aws_caller_identity" "current" {}
+data "aws_region" "current" {}
 
 data "aws_iam_policy_document" "ecs_bucket_access" {
   statement {
@@ -21,6 +22,12 @@ data "aws_iam_policy_document" "ecs_bucket_access" {
       "kms:GenerateDataKey",
     ]
     resources = [aws_kms_key.uploads_bucket_encryption_key.arn]
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["s3.${data.aws_region.current.region}.amazonaws.com"]
+    }
   }
 }
 
