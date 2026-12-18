@@ -30,9 +30,14 @@ DB_NAME = settings.POSTGRES_DB
 SYNC_DATABASE_URL = f"postgresql+psycopg2://{DB_HOST}:{DB_PORT}/{DB_NAME}"
 ASYNC_DATABASE_URL = f"postgresql+asyncpg://{DB_HOST}:{DB_PORT}/{DB_NAME}"
 
+# Listing the local environments rather than the RDS ones keeps the TLS branch below and the
+# credential-provider branch exact complements: a new environment defaults to verifying the server
+# certificate, instead of silently authenticating with an IAM token over an unverified connection.
+LOCAL_ENVIRONMENTS = ["local", "test"]
+
 sync_connect_args = {}
 async_connect_args = {}
-if settings.ENVIRONMENT in ["prod", "staging", "development"]:
+if settings.ENVIRONMENT not in LOCAL_ENVIRONMENTS:
     sync_connect_args = {
         "sslmode": "verify-full",
         "sslrootcert": settings.RDS_CA_BUNDLE_PATH,
@@ -61,7 +66,7 @@ async_engine = create_async_engine(
 )
 
 credential_provider: DbCredentialsProvider
-if settings.ENVIRONMENT in ["local", "test"]:
+if settings.ENVIRONMENT in LOCAL_ENVIRONMENTS:
     if settings.POSTGRES_USER is None:
         msg = "POSTGRES_USER must be set"
         raise ValueError(msg)
