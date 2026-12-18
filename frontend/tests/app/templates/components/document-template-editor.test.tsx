@@ -53,7 +53,7 @@ describe('<DocumentTemplateEditor />', () => {
     expect(boldButton).toHaveFocus()
   })
 
-  it('applies a format that has no keyboard shortcut from the keyboard alone', async () => {
+  it('applies a format from the toolbar with the keyboard alone', async () => {
     const user = userEvent.setup()
     render(<Harness />)
 
@@ -76,6 +76,23 @@ describe('<DocumentTemplateEditor />', () => {
     await waitFor(() => {
       expect(strikethroughButton).toHaveAttribute('aria-pressed', 'true')
     })
+
+    expect(editorContent()).toHaveFocus()
+  })
+
+  it('lets the keyboard reach the toolbar from the editor content', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+
+    const numberedListButton = await screen.findByRole('button', {
+      name: 'Numbered list',
+    })
+    const content = editorContent() as HTMLElement
+
+    content.focus()
+    await user.tab({ shift: true })
+
+    expect(numberedListButton).toHaveFocus()
   })
 
   it('moves focus into the editor content when the wrapper itself is focused', async () => {
