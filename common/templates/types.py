@@ -10,7 +10,7 @@ from common.types import AgendaUsage, MinuteAndHallucinations
 settings = get_settings()
 
 
-class DefaultTemplate(Protocol):
+class Template(Protocol):
     """Protocol for defining a template.
 
     This class describes the structure and required properties for templates,
@@ -58,7 +58,7 @@ class DefaultTemplate(Protocol):
         ...
 
 
-class SimpleTemplate(DefaultTemplate, Protocol):
+class SimpleTemplate(Template, Protocol):
     """Template class for generating prompts and processing results for AI-driven dialogue.
 
     This class defines methods for creating prompts from dialogue entries and optional
@@ -126,7 +126,7 @@ class SimpleTemplate(DefaultTemplate, Protocol):
         )
 
 
-class SectionTemplate(DefaultTemplate, Protocol):
+class SectionTemplate(Template, Protocol):
     """Defines a SectionTemplate class for generating structured sections
     from transcripts and agendas.
 

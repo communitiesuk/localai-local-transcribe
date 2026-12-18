@@ -13,7 +13,7 @@ from common.database.postgres_models import (
     Recording,
     Transcription,
     User,
-    Template,
+    UserTemplate,
 )
 from common.services.minute_handler_service import (
     MinuteGenerationFailedError,
@@ -48,7 +48,7 @@ def mock_minute():
         id=uuid4(),
         transcription_id=uuid4(),
         template_name="Meeting summary",
-        template_id=uuid4(),
+        user_template_id=uuid4(),
         minute_versions=[],
     )
 
@@ -378,7 +378,7 @@ async def test_generate_full_minutes_uses_default_template(mocker, mock_minute):
     mock_template.generate = AsyncMock(
         return_value=MinuteAndHallucinations(text="result", total_claims=0, hallucinations=[])
     )
-    mock_minute.template_id = None
+    mock_minute.user_template_id = None
     mocker.patch("common.services.minute_handler_service.TemplateManager.get_template", return_value=mock_template)
     mocker.patch("common.services.minute_handler_service.convert_american_to_british_spelling", return_value=output)
 
@@ -401,7 +401,7 @@ async def test_generate_full_minutes_preserves_default_template_prompt_version(m
             template_prompt_version="0.1.0",
         )
     )
-    mock_minute.template_id = None
+    mock_minute.user_template_id = None
     mocker.patch("common.services.minute_handler_service.TemplateManager.get_template", return_value=mock_template)
     mocker.patch("common.services.minute_handler_service.convert_american_to_british_spelling", return_value=output)
 
@@ -415,14 +415,14 @@ async def test_generate_full_minutes_preserves_default_template_prompt_version(m
 async def test_generate_minute_from_user_template_success(mocker, mock_session, mock_minute, mock_transcription):
     output = "minute contents"
     ctx, session = mock_session
-    mock_template = Mock(spec=Template)
+    mock_template = Mock(spec=UserTemplate)
     session.get.return_value = mock_template
 
     mock_minute.transcription = mock_transcription
 
     mocker.patch("common.services.minute_handler_service.SessionLocal", return_value=ctx)
     mocker.patch(
-        "common.services.minute_handler_service.generate_template",
+        "common.services.minute_handler_service.generate_user_template",
         AsyncMock(return_value=MinuteAndHallucinations(text=output, total_claims=0, hallucinations=[])),
     )
 
@@ -439,7 +439,7 @@ async def test_generate_minute_from_user_template_raises_if_no_template(mocker, 
 
     mocker.patch("common.services.minute_handler_service.SessionLocal", return_value=ctx)
 
-    with pytest.raises(RuntimeError, match=f"No template with id {mock_minute.template_id}"):
+    with pytest.raises(RuntimeError, match=f"No template with id {mock_minute.user_template_id}"):
         await MinuteHandlerService.generate_minute_from_user_template(mock_minute)
 
 
@@ -449,10 +449,10 @@ async def test_process_minute_generation_message_success(
     mocker, mock_minute_version, mock_minute, mock_transcription, mock_dialogue_entry, template_source
 ):
     if template_source == "default":
-        mock_minute.template_id = None
+        mock_minute.user_template_id = None
         mock_minute.template_name = "General"
 
-    expected_template_id = "default-general" if template_source == "default" else str(mock_minute.template_id)
+    expected_template_id = "default-general" if template_source == "default" else str(mock_minute.user_template_id)
 
     mock_minute.transcription = mock_transcription
     mock_minute.transcription.dialogue_entries = [mock_dialogue_entry]

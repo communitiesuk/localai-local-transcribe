@@ -18,7 +18,7 @@ from common.database.postgres_models import (
     Minute,
     MinuteVersion,
     Transcription,
-    Template,
+    UserTemplate,
 )
 from common.format_transcript import transcript_as_speaker_and_utterance
 from common.llm.client import FastOrBestLLM, create_default_chatbot
@@ -31,7 +31,7 @@ from common.prompts import (
 from common.services.analytics_service import record_analytics_event_sync
 from common.services.template_manager import TemplateManager, default_template_id
 from common.settings import get_settings
-from common.templates.generate_template  import generate_template
+from common.templates.generate_user_template  import generate_user_template
 from common.types import (
     FailureDetail,
     GuardrailAction,
@@ -264,11 +264,11 @@ class MinuteHandlerService:
                         # rather than make reporting special-case this one event type.
                         "minute_version_id": str(minute_version.id),
                         "template_id": (
-                            str(minute.template_id)
-                            if minute.template_id is not None
+                            str(minute.user_template_id)
+                            if minute.user_template_id is not None
                             else default_template_id(minute.template_name)
                         ),
-                        "template_source": "custom" if minute.template_id is not None else "default",
+                        "template_source": "custom" if minute.user_template_id is not None else "default",
                     },
                 )
 
@@ -333,13 +333,13 @@ class MinuteHandlerService:
     async def generate_minute_from_user_template(cls, minute: Minute) -> MinuteAndHallucinations:
         with SessionLocal() as session:
             template = session.get(
-                Template, minute.template_id, options=[selectinload(Template.questions)]
+                UserTemplate, minute.user_template_id, options=[selectinload(UserTemplate.questions)]
             )
         if not template:
-            msg = f"No template with id {minute.template_id}"
+            msg = f"No template with id {minute.user_template_id}"
             raise RuntimeError(msg)
         logger.info("%s: Found template id=%s, name=%s", minute.id, template.id, template.name)
-        return await generate_template(template=template, transcription=minute.transcription)
+        return await generate_user_template(template=template, transcription=minute.transcription)
 
     @classmethod
     async def generate_minutes(
@@ -369,9 +369,9 @@ class MinuteHandlerService:
 
     @classmethod
     async def generate_full_minutes(cls, minute: Minute) -> MinuteAndHallucinations:
-        if minute.template_id is not None:
+        if minute.user_template_id is not None:
             logger.info(
-                "%s: Generating minute from user template user_template_id=%s", minute.id, minute.template_id
+                "%s: Generating minute from user template user_template_id=%s", minute.id, minute.user_template_id
             )
             generated = await cls.generate_minute_from_user_template(minute)
         else:

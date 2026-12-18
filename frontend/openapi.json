@@ -3045,12 +3045,12 @@
             "title": "Template Name",
             "default": "General"
           },
-          "template_id": {
+          "user_template_id": {
             "anyOf": [
               { "type": "string", "format": "uuid" },
               { "type": "null" }
             ],
-            "title": "Template Id"
+            "title": "User Template Id"
           },
           "agenda": {
             "anyOf": [{ "type": "string" }, { "type": "null" }],

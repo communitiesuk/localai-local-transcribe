@@ -32,11 +32,7 @@ export const FormTemplateEditor = ({
   const pathname = usePathname()
   const tipsTracked = useRef(false)
 
-  const {
-    isLoading: userLoading,
-    isAllowed: isOrgAdmin,
-    // TODO: Should we handle user errors?
-  } = useAuthorisedUser([
+  const { isLoading: userLoading, isAllowed: isOrgAdmin } = useAuthorisedUser([
     UserRole.LOCAL_AUTHORITY_ADMIN,
     UserRole.MHCLG_SUPPORT_ADMIN,
   ])

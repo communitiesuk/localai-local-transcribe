@@ -13,16 +13,16 @@ from sqlmodel import col, func, select
 from backend.api.dependencies import UserDep
 from backend.api.dependencies.get_session import SQLSessionDep
 from common.auth import is_admin_for_org
-from common.database.postgres_models import TemplateQuestion, TemplateType, Template, Organisation
+from common.database.postgres_models import TemplateQuestion, TemplateType, UserTemplate, Organisation
 from common.prompts import PROMPT_INJECTION_INSTRUCTIONS
 from common.services.template_manager import TemplateManager, TemplateNotFoundError
 from common.settings import get_settings
 from common.templates.name_normalisation import (
     TEMPLATE_NAME_TRIM_CHARS,
-    TEMPLATE_NORMALISED_NAME_UNIQUE_INDEX,
+    USER_TEMPLATE_NORMALISED_NAME_UNIQUE_INDEX,
     normalise_template_name,
 )
-from common.templates.types import DefaultTemplate
+from common.templates.types import Template
 from common.types import (
     CreateUserTemplateRequest,
     DuplicateTemplateResponse,
@@ -43,7 +43,7 @@ MAX_DUPLICATE_NAME_ATTEMPTS = 10
 
 
 def is_template_name_unique_violation(error: IntegrityError) -> bool:
-    return TEMPLATE_NORMALISED_NAME_UNIQUE_INDEX in str(error.orig)
+    return USER_TEMPLATE_NORMALISED_NAME_UNIQUE_INDEX in str(error.orig)
 
 
 async def commit_or_raise_template_name_conflict(session: SQLSessionDep) -> None:
@@ -70,9 +70,9 @@ def get_templates(user: UserDep) -> list[TemplateMetadata]:  # noqa: ARG001
 async def get_user_templates(user: UserDep, session: SQLSessionDep) -> list[TemplateResponse]:
     templates = (
         await session.exec(
-            select(Template)
-            .where(Template.user_id == user.id)
-            .order_by(col(Template.updated_datetime).desc())
+            select(UserTemplate)
+            .where(UserTemplate.user_id == user.id)
+            .order_by(col(UserTemplate.updated_datetime).desc())
         )
     ).all()
 
@@ -95,9 +95,9 @@ async def get_user_templates(user: UserDep, session: SQLSessionDep) -> list[Temp
 async def get_user_template(user: UserDep, session: SQLSessionDep, template_id: UUID) -> TemplateResponse:
     template = (
         await session.exec(
-            select(Template)
-            .where(Template.id == template_id, Template.user_id == user.id)
-            .options(selectinload(Template.questions))
+            select(UserTemplate)
+            .where(UserTemplate.id == template_id, UserTemplate.user_id == user.id)
+            .options(selectinload(UserTemplate.questions))
         )
     ).first()
 
@@ -138,9 +138,9 @@ async def create_user_template(user: UserDep, session: SQLSessionDep, request: C
 
     existing_template = (
         await session.exec(
-            select(Template).where(
-                Template.user_id == user.id,
-                func.lower(func.btrim(col(Template.name), literal(TEMPLATE_NAME_TRIM_CHARS)))
+            select(UserTemplate).where(
+                UserTemplate.user_id == user.id,
+                func.lower(func.btrim(col(UserTemplate.name), literal(TEMPLATE_NAME_TRIM_CHARS)))
                 == normalise_template_name(request.name),
             )
         )
@@ -148,7 +148,7 @@ async def create_user_template(user: UserDep, session: SQLSessionDep, request: C
     if existing_template:
         raise HTTPException(status_code=409, detail=TEMPLATE_TITLE_CONFLICT_DETAIL)
 
-    template = Template(
+    template = UserTemplate(
         name=request.name,
         content=request.content,
         heading=request.heading,
@@ -176,7 +176,7 @@ async def edit_user_template(
     user: UserDep, session: SQLSessionDep, template_id: UUID, request: PatchUserTemplateRequest
 ) -> None:
     template = (
-        await session.exec(select(Template).where(Template.id == template_id, Template.user_id == user.id))
+        await session.exec(select(UserTemplate).where(UserTemplate.id == template_id, UserTemplate.user_id == user.id))
     ).first()
 
     if not template:
@@ -185,10 +185,10 @@ async def edit_user_template(
     if request.name is not None:
         conflicting_template = (
             await session.exec(
-                select(Template).where(
-                    Template.user_id == user.id,
-                    Template.id != template_id,
-                    func.lower(func.btrim(col(Template.name), literal(TEMPLATE_NAME_TRIM_CHARS)))
+                select(UserTemplate).where(
+                    UserTemplate.user_id == user.id,
+                    UserTemplate.id != template_id,
+                    func.lower(func.btrim(col(UserTemplate.name), literal(TEMPLATE_NAME_TRIM_CHARS)))
                     == normalise_template_name(request.name),
                 )
             )
@@ -206,7 +206,7 @@ async def edit_user_template(
         template.description = request.description
     if request.questions is not None:
         questions = list(
-            (await session.exec(select(TemplateQuestion).where(TemplateQuestion.template_id == template_id))).all()
+            (await session.exec(select(TemplateQuestion).where(TemplateQuestion.user_template_id == template_id))).all()
         )
         for question in request.questions:
             if isinstance(question, Question):
@@ -221,7 +221,7 @@ async def edit_user_template(
 
             session.add(
                 TemplateQuestion(
-                    template_id=template_id,
+                    user_template_id=template_id,
                     position=question.position,
                     title=question.title,
                     description=question.description,
@@ -238,7 +238,7 @@ async def edit_user_template(
 @templates_router.delete("/user-templates/{template_id}")
 async def delete_user_template(user: UserDep, session: SQLSessionDep, template_id: UUID) -> None:
     template = (
-        await session.exec(select(Template).where(Template.id == template_id, Template.user_id == user.id))
+        await session.exec(select(UserTemplate).where(UserTemplate.id == template_id, UserTemplate.user_id == user.id))
     ).first()
 
     if not template:
@@ -249,7 +249,7 @@ async def delete_user_template(user: UserDep, session: SQLSessionDep, template_i
 
 
 async def next_unique_template_name(session: SQLSessionDep, user_id: UUID, base_name: str) -> str:
-    existing_templates = (await session.exec(select(Template.name).where(Template.user_id == user_id))).all()
+    existing_templates = (await session.exec(select(UserTemplate.name).where(UserTemplate.user_id == user_id))).all()
     existing_names = {normalise_template_name(name) for name in existing_templates}
 
     copy_base = f"{base_name} (Copy)"
@@ -293,7 +293,7 @@ async def duplicate_template(
     ]
 
     for _ in range(MAX_DUPLICATE_NAME_ATTEMPTS):
-        template = Template(
+        template = UserTemplate(
             user_id=user_id,
             name=await next_unique_template_name(session, user_id, base_name),
             description=description,
@@ -331,9 +331,9 @@ async def duplicate_user_template(
 ) -> DuplicateTemplateResponse:
     original_template = (
         await session.exec(
-            select(Template)
-            .where(Template.id == template_id, Template.user_id == user.id)
-            .options(selectinload(Template.questions))
+            select(UserTemplate)
+            .where(UserTemplate.id == template_id, UserTemplate.user_id == user.id)
+            .options(selectinload(UserTemplate.questions))
         )
     ).first()
 
@@ -380,7 +380,7 @@ async def duplicate_default_template(
     )
 
 
-def get_default_template_content(default_template: type[DefaultTemplate]) -> str:
+def get_default_template_content(default_template: type[Template]) -> str:
     editable_content = getattr(default_template, "editable_content", None)
     if isinstance(editable_content, str):
         return editable_content

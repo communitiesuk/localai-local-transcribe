@@ -5,7 +5,7 @@ import pkgutil
 import typing
 
 import common.templates as templates_package
-from common.templates.types import DefaultTemplate
+from common.templates.types import Template
 from common.types import TemplateMetadata
 
 logger = logging.getLogger(__name__)
@@ -21,12 +21,11 @@ def default_template_id(name: str) -> str:
 
 
 class TemplateManager:
-    templates: typing.ClassVar[dict[str, type[DefaultTemplate]]] = {}
+    templates: typing.ClassVar[dict[str, type[Template]]] = {}
 
     @classmethod
-    def register_template(cls, template: type[DefaultTemplate]) -> None:
+    def register_template(cls, template: type[Template]) -> None:
         """Register a template instance in the templates module."""
-        print('template registered here', template.name)
         if template.name in cls.templates:
             msg = (
                 f"Failed loading {template.__name__} with name: '{template.name}'. A template with the same name"
@@ -38,7 +37,7 @@ class TemplateManager:
         cls.templates[template.name] = template
 
     @classmethod
-    def get_template(cls, name: str) -> type[DefaultTemplate]:
+    def get_template(cls, name: str) -> type[Template]:
         """Get a template instance by name."""
         try:
             return cls.templates[name]
@@ -76,10 +75,10 @@ class TemplateManager:
 
                 # Inspect all classes in the module
                 for name, obj in inspect.getmembers(module, inspect.isclass):
-                    # Check if it's a class defined in this module and has the required DefaultTemplate protocol attributes
-                    protocol_attrs = set(typing.get_type_hints(DefaultTemplate).keys())
-                    # `DefaultTemplate` and the base classes beside it are scaffolding, not templates.
-                    if obj.__module__ != modname or modname == DefaultTemplate.__module__:
+                    # Check if it's a class defined in this module and has the required Template protocol attributes
+                    protocol_attrs = set(typing.get_type_hints(Template).keys())
+                    # `Template` and the base classes beside it are scaffolding, not templates.
+                    if obj.__module__ != modname or modname == Template.__module__:
                         continue
                     missing = sorted(attr for attr in protocol_attrs if not hasattr(obj, attr))
                     if not missing:

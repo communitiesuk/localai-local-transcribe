@@ -132,7 +132,7 @@ async def create_minute(
         transcription_id=transcription_id,
         template_name=request.template_name,
         agenda=request.agenda,
-        template_id=request.template_id,
+        user_template_id=request.template_id,
     )
     session.add(minute)
     minute_version = MinuteVersion(id=uuid.uuid4(), minute_id=minute.id)
