@@ -14,7 +14,7 @@
       "enabled": false
     },
     "organisational_templates_enabled": {
-      "enabled": false
+      "enabled": true
     }
   },
   "version": "1"

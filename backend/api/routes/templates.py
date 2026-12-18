@@ -165,6 +165,7 @@ async def create_user_template(user: UserDep, session: SQLSessionDep, request: C
             )
             for question in (request.questions or [])
         ],
+        created_by=user.id if request.scope is TemplateScope.ORGANISATIONAL else None,
     )
 
     session.add(template)

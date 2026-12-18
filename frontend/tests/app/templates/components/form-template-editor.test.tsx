@@ -14,9 +14,11 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
   return { ...actual, useQuery: vi.fn() }
 })
 
-vi.mock('@/hooks/use-feature-flags', () => ({
-  useFeatureFlag: vi.fn(),
-}))
+vi.mock('@/hooks/use-feature-flags', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/hooks/use-feature-flags')>()
+  return { ...actual, useFeatureFlag: vi.fn() }
+})
 
 const mockUser = (roles: UserRole[] | undefined, isLoading = false) => {
   vi.mocked(useQuery).mockReturnValue({
@@ -101,24 +103,18 @@ describe('FormTemplateEditor template scope', () => {
         isLoading: false,
         isError,
       })
-      render(
-        <TestWrapper
-          questionCount={1}
-          scope="organisational"
-          onSubmit={onSubmit}
-        />
-      )
+      render(<TestWrapper questionCount={1} onSubmit={onSubmit} />)
 
       expect(
         screen.queryByLabelText('Template for my organisation')
       ).not.toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: 'Save template' }))
       expect(onSubmit).toHaveBeenCalledTimes(1)
-      expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('scope')
+      expect(onSubmit.mock.calls[0][0].scope).toBeUndefined()
     }
   )
 
-  it('does not submit a selected scope if the flag is switched off', async () => {
+  it('preserves a selected scope if the flag is switched off', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn()
     mockUser([UserRole.LOCAL_AUTHORITY_ADMIN])
@@ -136,7 +132,7 @@ describe('FormTemplateEditor template scope', () => {
     await user.click(screen.getByRole('button', { name: 'Save template' }))
 
     expect(onSubmit).toHaveBeenCalledTimes(1)
-    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('scope')
+    expect(onSubmit.mock.calls[0][0].scope).toBe('organisational')
   })
 
   it('shows a loading indicator until the user role is known', () => {

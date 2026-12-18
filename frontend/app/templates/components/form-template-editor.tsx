@@ -120,14 +120,7 @@ export const FormTemplateEditor = ({
     <>
       <form
         className="flex flex-col gap-6"
-        onSubmit={form.handleSubmit((data) => {
-          if (organisationalTemplatesEnabled) {
-            onSubmit(data)
-          } else {
-            const { scope: _scope, ...individualTemplate } = data
-            onSubmit(individualTemplate)
-          }
-        })}
+        onSubmit={form.handleSubmit(onSubmit)}
         noValidate
       >
         <div className="govuk-visually-hidden" role="status" aria-live="polite">

@@ -175,6 +175,7 @@ async def test_create_user_template_individual_scope_saves_user_id(mock_session,
     template = mock_session.add.call_args.args[0]
     assert template.user_id == mock_user.id
     assert template.organisation_id is None
+    assert template.created_by is None
 
 
 @pytest.mark.asyncio
@@ -195,6 +196,7 @@ async def test_create_user_template_organisation_scope_saves_org_id(mock_session
     template = mock_session.add.call_args.args[0]
     assert template.user_id is None
     assert template.organisation_id == mock_local_authority_admin.organisation_id
+    assert template.created_by == mock_local_authority_admin.id
 
 @pytest.mark.asyncio
 async def test_edit_user_template_success(mock_session, mock_user, mock_user_template, mock_request):

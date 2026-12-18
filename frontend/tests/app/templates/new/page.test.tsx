@@ -71,9 +71,18 @@ vi.mock('@/lib/analytics', () => ({
   recordAnalyticsEvent: vi.fn(),
 }))
 
-vi.mock('@/hooks/use-feature-flags', () => ({
-  useFeatureFlag: () => ({ enabled: false, isLoading: false, isError: false }),
-}))
+vi.mock('@/hooks/use-feature-flags', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/hooks/use-feature-flags')>()
+  return {
+    ...actual,
+    useFeatureFlag: () => ({
+      enabled: false,
+      isLoading: false,
+      isError: false,
+    }),
+  }
+})
 
 const TestApp = () => {
   const [path, setPath] = useState(currentPath)
