@@ -1,10 +1,29 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useQuery } from '@tanstack/react-query'
 import { FormProvider, useForm } from 'react-hook-form'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, vi, it } from 'vitest'
 
 import { FormTemplateEditor } from '@/app/templates/components/form-template-editor'
+import { UserRole } from '@/lib/utils'
 import { TemplateData } from '@/types/templates'
+
+vi.mock('@tanstack/react-query', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tanstack/react-query')>()
+  return { ...actual, useQuery: vi.fn() }
+})
+
+const mockUser = (roles: UserRole[] | undefined, isLoading = false) => {
+  vi.mocked(useQuery).mockReturnValue({
+    data: roles ? { roles } : undefined,
+    isLoading,
+    isError: false,
+  } as never)
+}
+
+beforeEach(() => {
+  mockUser([UserRole.STANDARD_USER])
+})
 
 const makeQuestions = (count: number) =>
   Array.from({ length: count }, (_, index) => ({
@@ -14,12 +33,22 @@ const makeQuestions = (count: number) =>
     position: index,
   }))
 
-const TestWrapper = ({ questionCount }: { questionCount: number }) => {
+const TestWrapper = ({
+  questionCount,
+  scope,
+  onSubmit = () => {},
+}: {
+  questionCount: number
+  scope?: TemplateData['scope']
+  onSubmit?: (data: TemplateData) => void
+}) => {
   const form = useForm<TemplateData>({
     defaultValues: {
       name: 'Template',
+
       content: '',
       description: 'A description',
+      scope,
       type: 'form' as TemplateData['type'],
       questions: makeQuestions(questionCount),
     },
@@ -27,10 +56,113 @@ const TestWrapper = ({ questionCount }: { questionCount: number }) => {
 
   return (
     <FormProvider {...form}>
-      <FormTemplateEditor onSubmit={() => {}} actions={null} />
+      <FormTemplateEditor
+        onSubmit={onSubmit}
+        actions={<button type="submit">Save template</button>}
+      />
     </FormProvider>
   )
 }
+
+describe('FormTemplateEditor template scope', () => {
+  it('shows a loading indicator until the user role is known', () => {
+    mockUser(undefined, true)
+
+    render(<TestWrapper questionCount={1} />)
+
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Title')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [[UserRole.LOCAL_AUTHORITY_ADMIN], true],
+    [[UserRole.MHCLG_SUPPORT_ADMIN], true],
+    [[UserRole.STANDARD_USER], false],
+    [[], false],
+  ])('shows scope choices only for admin roles', (roles, visible) => {
+    mockUser(roles)
+    render(<TestWrapper questionCount={1} />)
+
+    const heading = screen.queryByRole('heading', {
+      name: 'Who is this template for?',
+    })
+    if (visible) {
+      expect(heading).toBeInTheDocument()
+      expect(
+        screen.getByLabelText('Template for my organisation')
+      ).toBeInTheDocument()
+      expect(screen.getByLabelText('My own template')).toBeInTheDocument()
+    } else {
+      expect(heading).not.toBeInTheDocument()
+      expect(
+        screen.queryByLabelText('Template for my organisation')
+      ).not.toBeInTheDocument()
+      expect(screen.queryByLabelText('My own template')).not.toBeInTheDocument()
+    }
+  })
+
+  it('allows standard users to submit without choosing a scope', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(<TestWrapper questionCount={1} onSubmit={onSubmit} />)
+
+    expect(
+      screen.queryByRole('heading', { name: 'Who is this template for?' })
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save template' }))
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: undefined }),
+      expect.anything()
+    )
+  })
+
+  it('requires an admin to select a scope and submits the selection', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    mockUser([UserRole.LOCAL_AUTHORITY_ADMIN])
+    render(<TestWrapper questionCount={1} onSubmit={onSubmit} />)
+
+    await user.click(screen.getByRole('button', { name: 'Save template' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByTestId('error-summary')).toHaveTextContent(
+      'Select who this template is for'
+    )
+    expect(
+      screen.getByRole('link', { name: 'Select who this template is for' })
+    ).toHaveAttribute('href', '#template-scope')
+
+    await user.click(screen.getByLabelText('Template for my organisation'))
+    await user.click(screen.getByRole('button', { name: 'Save template' }))
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: 'organisational' }),
+      expect.anything()
+    )
+  })
+
+  it('restores a saved scope and allows changing it', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    mockUser([UserRole.LOCAL_AUTHORITY_ADMIN])
+    render(
+      <TestWrapper
+        questionCount={1}
+        scope="organisational"
+        onSubmit={onSubmit}
+      />
+    )
+
+    expect(screen.getByLabelText('Template for my organisation')).toBeChecked()
+    await user.click(screen.getByLabelText('My own template'))
+    expect(
+      screen.getByLabelText('Template for my organisation')
+    ).not.toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Save template' }))
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: 'individual' }),
+      expect.anything()
+    )
+  })
+})
 
 describe('FormTemplateEditor move focus', () => {
   it('keeps focus on the move down button after moving a section down', async () => {
