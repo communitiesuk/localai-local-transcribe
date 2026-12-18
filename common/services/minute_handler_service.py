@@ -31,7 +31,7 @@ from common.prompts import (
 from common.services.analytics_service import record_analytics_event_sync
 from common.services.template_manager import TemplateManager, default_template_id
 from common.settings import get_settings
-from common.templates.user_template  import generate_user_template
+from common.templates.user_template import generate_user_template
 from common.types import (
     FailureDetail,
     GuardrailAction,

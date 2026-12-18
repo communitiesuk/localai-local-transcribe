@@ -563,9 +563,11 @@ class DuplicateTemplateResponse(BaseModel):
     id: uuid.UUID
     name: str
 
+
 class TemplateScope(StrEnum):
     INDIVIDUAL = auto()
     ORGANISATIONAL = auto()
+
 
 class CreateUserTemplateRequest(BaseModel):
     scope: TemplateScope | None = TemplateScope.INDIVIDUAL

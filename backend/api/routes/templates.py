@@ -13,7 +13,7 @@ from sqlmodel import col, func, select
 from backend.api.dependencies import UserDep
 from backend.api.dependencies.get_session import SQLSessionDep
 from common.auth import is_admin_for_org
-from common.database.postgres_models import TemplateQuestion, TemplateType, UserTemplate, Organisation
+from common.database.postgres_models import Organisation, TemplateQuestion, TemplateType, UserTemplate
 from common.prompts import PROMPT_INJECTION_INSTRUCTIONS
 from common.services.template_manager import TemplateManager, TemplateNotFoundError
 from common.settings import get_settings
@@ -154,7 +154,7 @@ async def create_user_template(user: UserDep, session: SQLSessionDep, request: C
         heading=request.heading,
         description=request.description,
         user_id=user.id if request.scope is TemplateScope.INDIVIDUAL else None,
-        organisation_id= user.organisation_id if request.scope is TemplateScope.ORGANISATIONAL else None,
+        organisation_id=user.organisation_id if request.scope is TemplateScope.ORGANISATIONAL else None,
         type=request.type,
         questions=[
             TemplateQuestion(

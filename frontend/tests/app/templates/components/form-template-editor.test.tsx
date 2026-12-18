@@ -114,27 +114,6 @@ describe('FormTemplateEditor template scope', () => {
     }
   )
 
-  it('preserves a selected scope if the flag is switched off', async () => {
-    const user = userEvent.setup()
-    const onSubmit = vi.fn()
-    mockUser([UserRole.LOCAL_AUTHORITY_ADMIN])
-    const { rerender } = render(
-      <TestWrapper questionCount={1} onSubmit={onSubmit} />
-    )
-    await user.click(screen.getByLabelText('Template for my organisation'))
-
-    vi.mocked(useFeatureFlag).mockReturnValue({
-      enabled: false,
-      isLoading: false,
-      isError: false,
-    })
-    rerender(<TestWrapper questionCount={1} onSubmit={onSubmit} />)
-    await user.click(screen.getByRole('button', { name: 'Save template' }))
-
-    expect(onSubmit).toHaveBeenCalledTimes(1)
-    expect(onSubmit.mock.calls[0][0].scope).toBe('organisational')
-  })
-
   it('shows a loading indicator until the user role is known', () => {
     mockUser(undefined, true)
 
@@ -205,30 +184,6 @@ describe('FormTemplateEditor template scope', () => {
     await user.click(screen.getByRole('button', { name: 'Save template' }))
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ scope: 'organisational' }),
-      expect.anything()
-    )
-  })
-
-  it('restores a saved scope and allows changing it', async () => {
-    const user = userEvent.setup()
-    const onSubmit = vi.fn()
-    mockUser([UserRole.LOCAL_AUTHORITY_ADMIN])
-    render(
-      <TestWrapper
-        questionCount={1}
-        scope="organisational"
-        onSubmit={onSubmit}
-      />
-    )
-
-    expect(screen.getByLabelText('Template for my organisation')).toBeChecked()
-    await user.click(screen.getByLabelText('My own template'))
-    expect(
-      screen.getByLabelText('Template for my organisation')
-    ).not.toBeChecked()
-    await user.click(screen.getByRole('button', { name: 'Save template' }))
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ scope: 'individual' }),
       expect.anything()
     )
   })

@@ -43,6 +43,7 @@ def mock_user() -> User:
         roles=[UserRole.STANDARD_USER],
     )
 
+
 @pytest.fixture
 def mock_local_authority_admin() -> User:
     return User(

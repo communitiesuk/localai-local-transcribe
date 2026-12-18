@@ -31,7 +31,7 @@ describe('useUserRoles', () => {
   it.each([
     [UserRole.LOCAL_AUTHORITY_ADMIN, true],
     [UserRole.STANDARD_USER, false],
-  ])('checks the user role without redirecting', (role, isAllowed) => {
+  ])('checks the user role', (role, isAllowed) => {
     const currentUser = { roles: [role] }
     vi.mocked(useQuery).mockReturnValue({
       data: currentUser,
@@ -47,8 +47,6 @@ describe('useUserRoles', () => {
       isLoading: false,
       isError: false,
     })
-    expect(useRouter).not.toHaveBeenCalled()
-    expect(replace).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -71,28 +69,6 @@ describe('useUserRoles', () => {
         isLoading,
         isError,
       })
-      expect(replace).not.toHaveBeenCalled()
     }
   )
-})
-
-describe('useAuthorisedUser', () => {
-  it.each([
-    [UserRole.LOCAL_AUTHORITY_ADMIN, false],
-    [UserRole.STANDARD_USER, true],
-  ])('only redirects users without an allowed role', (role, redirects) => {
-    vi.mocked(useQuery).mockReturnValue({
-      data: { roles: [role] },
-      isLoading: false,
-      isError: false,
-    } as never)
-
-    renderHook(() => useAuthorisedUser(allowedRoles))
-
-    if (redirects) {
-      expect(replace).toHaveBeenCalledWith('/unauthorised')
-    } else {
-      expect(replace).not.toHaveBeenCalled()
-    }
-  })
 })

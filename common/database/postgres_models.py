@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import (
     TIMESTAMP,
     Boolean,
+    CheckConstraint,
     Column,
     Enum,
     ForeignKey,
@@ -14,7 +15,7 @@ from sqlalchemy import (
     UniqueConstraint,
     false,
     literal_column,
-    text, CheckConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, JSONB
 from sqlalchemy.dialects.postgresql import UUID as SAUUID
@@ -298,7 +299,7 @@ class UserTemplate(BaseTableMixin, table=True):
         CheckConstraint("num_nonnulls(user_id, organisation_id) = 1", name="ck_user_template_exactly_one_owner"),
     )
     created_datetime: datetime = Field(sa_column=created_datetime_column(), default=None)
-    created_by: UUID | None = Field(default=None)
+    created_by: UUID | None = Field(default=None, foreign_key="user.id")
     updated_datetime: datetime = Field(sa_column=updated_datetime_column(), default=None)
 
     name: str
