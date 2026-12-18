@@ -1,7 +1,7 @@
 # ruff: noqa: ARG001
 import uuid
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, AsyncMock
 
 import pytest
 from fastapi import HTTPException
@@ -18,7 +18,7 @@ from backend.api.routes.templates import (
     get_user_templates,
 )
 from common.services.template_manager import TemplateManager
-from common.types import Question
+from common.types import Question, TemplateScope
 from tests.utils import get_test_client
 
 
@@ -124,6 +124,77 @@ async def test_create_user_template_unique_constraint_race_returns_conflict(mock
     assert exc_info.value.status_code == 409
     mock_session.rollback.assert_awaited_once()
 
+@pytest.mark.asyncio
+async def test_create_user_template_organisation_scope_no_organisation(mock_session, mock_user, mock_request):
+    mock_request.scope = TemplateScope.ORGANISATIONAL
+    mock_session.get = AsyncMock(return_value=None)
+
+    exec_result = Mock()
+    exec_result.first.return_value = None
+    mock_session.exec.return_value = exec_result
+
+    with pytest.raises(HTTPException) as exc_info:
+        await create_user_template(mock_user, mock_session, mock_request)
+
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.detail == 'User does not belong to an organisation'
+
+
+@pytest.mark.asyncio
+async def test_create_user_template_organisation_scope_not_admin(mock_session, mock_user, mock_request, make_organisation):
+    mock_request.scope = TemplateScope.ORGANISATIONAL
+    organisation = make_organisation()
+    mock_user.organisation_id = organisation.id
+    mock_session.get = AsyncMock(return_value=organisation)
+
+    exec_result = Mock()
+    exec_result.first.return_value = None
+    mock_session.exec.return_value = exec_result
+
+    with pytest.raises(HTTPException) as exc_info:
+        await create_user_template(mock_user, mock_session, mock_request)
+
+    assert exc_info.value.status_code == 403
+    assert exc_info.value.detail == 'Only admins can create organisational level templates'
+
+@pytest.mark.asyncio
+async def test_create_user_template_individual_scope_saves_user_id(mock_session, mock_user, mock_request, make_organisation):
+    mock_request.scope = TemplateScope.INDIVIDUAL
+    organisation = make_organisation()
+    mock_user.organisation_id = organisation.id
+    mock_session.get = AsyncMock(return_value=organisation)
+
+    exec_result = Mock()
+    exec_result.first.return_value = None
+    mock_session.exec.return_value = exec_result
+
+    await create_user_template(mock_user, mock_session, mock_request)
+    mock_session.add.assert_called()
+    mock_session.commit.assert_awaited()
+
+    template = mock_session.add.call_args.args[0]
+    assert template.user_id == mock_user.id
+    assert template.organisation_id is None
+
+
+@pytest.mark.asyncio
+async def test_create_user_template_organisation_scope_saves_org_id(mock_session, mock_local_authority_admin, mock_request, make_organisation):
+    mock_request.scope = TemplateScope.ORGANISATIONAL
+    organisation = make_organisation()
+    mock_local_authority_admin.organisation_id = organisation.id
+    mock_session.get = AsyncMock(return_value=organisation)
+
+    exec_result = Mock()
+    exec_result.first.return_value = None
+    mock_session.exec.return_value = exec_result
+
+    await create_user_template(mock_local_authority_admin, mock_session, mock_request)
+    mock_session.add.assert_called()
+    mock_session.commit.assert_awaited()
+
+    template = mock_session.add.call_args.args[0]
+    assert template.user_id is None
+    assert template.organisation_id == mock_local_authority_admin.organisation_id
 
 @pytest.mark.asyncio
 async def test_edit_user_template_success(mock_session, mock_user, mock_template, mock_request):

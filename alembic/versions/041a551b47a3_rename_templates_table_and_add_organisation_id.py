@@ -1,4 +1,4 @@
-"""empty message
+"""Rename templates table and add organisation id as a foreign key
 
 Revision ID: 041a551b47a3
 Revises: 411a5105c9b5

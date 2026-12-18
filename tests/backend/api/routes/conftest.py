@@ -43,6 +43,18 @@ def mock_user() -> User:
         roles=[UserRole.STANDARD_USER],
     )
 
+@pytest.fixture
+def mock_local_authority_admin() -> User:
+    return User(
+        id=uuid4(),
+        email=mock_email,
+        accepted_tou=True,
+        data_retention_days=30,
+        created_datetime=datetime.now(UTC),
+        updated_datetime=datetime.now(UTC),
+        roles=[UserRole.LOCAL_AUTHORITY_ADMIN],
+    )
+
 
 @pytest.fixture
 def mock_pending_tou_user(mock_user) -> User:
@@ -301,6 +313,7 @@ def mock_request():
     return SimpleNamespace(
         name="Test Template",
         content="Hello World",
+        scope=None,
         heading="Test Heading",
         description="test template",
         type=TemplateType.DOCUMENT,

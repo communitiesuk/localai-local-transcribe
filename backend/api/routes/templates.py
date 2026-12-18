@@ -29,7 +29,8 @@ from common.types import (
     PatchUserTemplateRequest,
     Question,
     TemplateMetadata,
-    TemplateResponse, TemplateScope,
+    TemplateResponse,
+    TemplateScope,
 )
 
 templates_router = APIRouter(tags=["Templates"])
@@ -133,7 +134,6 @@ async def create_user_template(user: UserDep, session: SQLSessionDep, request: C
         if not organisation:
             raise HTTPException(status_code=400, detail="User does not belong to an organisation")
         if not is_admin_for_org(user, organisation):
-            #auth error
             raise HTTPException(status_code=403, detail="Only admins can create organisational level templates")
 
     existing_template = (

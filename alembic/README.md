@@ -2,7 +2,7 @@
 
 example uses a persistent data store using postgresql, running in a docker container locally (called db), and using aurora when deployed to aws.
 
-Models for the database are kept in `common/types.py`.
+Models for the database are kept in `common/database/postgres_models.py`.
 
 Pydantic models for the database interaction are kept in `common/database/pydantic_schemas.py`.
 
