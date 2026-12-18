@@ -51,6 +51,26 @@ describe('<GovukTabs />', () => {
     expect(items[1]).not.toHaveClass('govuk-tabs__list-item--selected')
   })
 
+  it('marks each list item as presentational so the tabs are the tablist children', () => {
+    const { container } = render(
+      <GovukTabs id="tabs-test">
+        <GovukTabs.Panel id="one" label="One">
+          <p>A</p>
+        </GovukTabs.Panel>
+        <GovukTabs.Panel id="two" label="Two">
+          <p>B</p>
+        </GovukTabs.Panel>
+      </GovukTabs>
+    )
+    const items = container.querySelectorAll('.govuk-tabs__list-item')
+    expect(items).toHaveLength(2)
+    items.forEach((item) =>
+      expect(item).toHaveAttribute('role', 'presentation')
+    )
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+    expect(screen.getAllByRole('tab')).toHaveLength(2)
+  })
+
   it('supports arrow key navigation between tabs', () => {
     render(
       <GovukTabs id="tabs-test">

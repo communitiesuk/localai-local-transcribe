@@ -248,3 +248,14 @@ audio::-webkit-media-controls-enclosure {
     align-items: flex-start;
   }
 }
+
+.govuk-tabs__panel--hidden {
+  display: none;
+}
+
+@media #{index.govuk-until-breakpoint(tablet)} {
+  .govuk-tabs__list-item--selected .govuk-tabs__tab {
+    font-weight: index.$govuk-font-weight-bold;
+    text-decoration: none;
+  }
+}
