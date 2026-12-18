@@ -51,7 +51,7 @@ class AWSTranscribeAdapter(TranscriptionAdapter):
         # it'll just not be encrypted using the kms key. This isn't a security risk
         # just different to how we encrypt other buckets/files.
 
-        raise NotImplemented
+        raise NotImplementedError
         transcribe.start_transcription_job(
             TranscriptionJobName=job_name,
             Media={"MediaFileUri": s3_uri},
