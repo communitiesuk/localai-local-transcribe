@@ -16,7 +16,7 @@ import { ReactNode, useEffect, useRef, useState } from 'react'
 import { useFieldArray, useFormContext } from 'react-hook-form'
 import { usePathname } from 'next/navigation'
 import { UserRole } from '@/lib/utils'
-import { useAuthorisedUser } from '@/hooks/use-authorised-user'
+import { useUserRoles } from '@/hooks/use-user-roles'
 import { ChooseTemplateScopeRadioButtons } from '@/app/templates/components/choose-template-scope-radio-buttons'
 import { ProcessingSpinner } from '@/components/processing-spinner'
 
@@ -32,7 +32,7 @@ export const FormTemplateEditor = ({
   const pathname = usePathname()
   const tipsTracked = useRef(false)
 
-  const { isLoading: userLoading, isAllowed: isOrgAdmin } = useAuthorisedUser([
+  const { isLoading: userLoading, isAllowed: isOrgAdmin } = useUserRoles([
     UserRole.LOCAL_AUTHORITY_ADMIN,
     UserRole.MHCLG_SUPPORT_ADMIN,
   ])
@@ -189,7 +189,6 @@ export const FormTemplateEditor = ({
           <>
             <hr className="govuk-section-break govuk-section-break--visible govuk-!-margin-bottom-0" />
             <ChooseTemplateScopeRadioButtons
-              form={form}
               required={isOrgAdmin}
             />
           </>

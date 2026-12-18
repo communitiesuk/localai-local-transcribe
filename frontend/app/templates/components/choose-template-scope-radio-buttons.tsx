@@ -1,16 +1,15 @@
 import { GovukFormGroup, GovukRadios } from '@/components/govuk'
-import { Controller, UseFormReturn } from 'react-hook-form'
+import { Controller, useFormContext } from 'react-hook-form'
 import { TemplateScope } from '@/lib/client'
 
 type ChooseTemplateScopeRadioButtonsProps = {
-  form: UseFormReturn<any, any, any>
   required?: boolean
 }
 
 export const ChooseTemplateScopeRadioButtons = ({
-  form,
   required = true,
 }: ChooseTemplateScopeRadioButtonsProps) => {
+  const { control } = useFormContext()
   return (
     <>
       <h2
@@ -22,7 +21,7 @@ export const ChooseTemplateScopeRadioButtons = ({
 
       <Controller
         name={'scope'}
-        control={form.control}
+        control={control}
         rules={{
           required: {
             value: required,
