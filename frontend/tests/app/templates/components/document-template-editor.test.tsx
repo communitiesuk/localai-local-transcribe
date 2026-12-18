@@ -77,7 +77,10 @@ describe('<DocumentTemplateEditor />', () => {
       expect(strikethroughButton).toHaveAttribute('aria-pressed', 'true')
     })
 
-    expect(editorContent()).toHaveFocus()
+    // Tiptap focuses the editor on the next animation frame, not synchronously.
+    await waitFor(() => {
+      expect(editorContent()).toHaveFocus()
+    })
   })
 
   it('lets the keyboard reach the toolbar from the editor content', async () => {
