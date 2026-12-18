@@ -5,7 +5,7 @@ import { recordAnalyticsEvent } from '@/lib/analytics'
 import { useWakeLock } from '@/hooks/use-wake-lock'
 import { type TranscriptionForm } from '@/hooks/use-start-transcription'
 import { useRecordingDb } from '@/providers/transcription-db-provider'
-import { useFeatureFlag } from '@/hooks/use-feature-flags'
+import { FeatureFlag, useFeatureFlag } from '@/hooks/use-feature-flags'
 import { AudioDevice } from '@/components/audio/microphone-permission'
 import { useRecordingUIStore } from '@/stores/use-recording-ui-store'
 import { useCountdown } from '@/hooks/use-countdown'
@@ -37,7 +37,7 @@ export function useMicRecorder({
   const form = useFormContext<TranscriptionForm>()
   const { addRecording, updateRecording } = useRecordingDb()
   const { enabled: offlineRecordingsEnabled } = useFeatureFlag(
-    'offline_recordings_enabled'
+    FeatureFlag.OFFLINE_RECORDINGS
   )
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const [mediaRecorderStream, setMediaRecorderStream] =

@@ -17,6 +17,7 @@ import { useFieldArray, useFormContext } from 'react-hook-form'
 import { usePathname } from 'next/navigation'
 import { UserRole } from '@/lib/utils'
 import { useUserRoles } from '@/hooks/use-user-roles'
+import { FeatureFlag, useFeatureFlag } from '@/hooks/use-feature-flags'
 import { ChooseTemplateScopeRadioButtons } from '@/app/templates/components/choose-template-scope-radio-buttons'
 import { ProcessingSpinner } from '@/components/processing-spinner'
 
@@ -36,6 +37,8 @@ export const FormTemplateEditor = ({
     UserRole.LOCAL_AUTHORITY_ADMIN,
     UserRole.MHCLG_SUPPORT_ADMIN,
   ])
+  const { enabled: organisationalTemplatesEnabled, isLoading: flagLoading } =
+    useFeatureFlag(FeatureFlag.ORGANISATIONAL_TEMPLATES)
 
   useEffect(() => {
     tipsTracked.current = false
@@ -111,13 +114,20 @@ export const FormTemplateEditor = ({
     ]) as { href: string; text: string }[]),
   ].filter(Boolean) as { href: string; text: string }[]
 
-  return userLoading ? (
+  return userLoading || flagLoading ? (
     <ProcessingSpinner />
   ) : (
     <>
       <form
         className="flex flex-col gap-6"
-        onSubmit={form.handleSubmit(onSubmit)}
+        onSubmit={form.handleSubmit((data) => {
+          if (organisationalTemplatesEnabled) {
+            onSubmit(data)
+          } else {
+            const { scope: _scope, ...individualTemplate } = data
+            onSubmit(individualTemplate)
+          }
+        })}
         noValidate
       >
         <div className="govuk-visually-hidden" role="status" aria-live="polite">
@@ -185,12 +195,10 @@ export const FormTemplateEditor = ({
           </GovukFormGroup>
         </div>
 
-        {isOrgAdmin ? (
+        {organisationalTemplatesEnabled && isOrgAdmin ? (
           <>
             <hr className="govuk-section-break govuk-section-break--visible govuk-!-margin-bottom-0" />
-            <ChooseTemplateScopeRadioButtons
-              required={isOrgAdmin}
-            />
+            <ChooseTemplateScopeRadioButtons required={isOrgAdmin} />
           </>
         ) : null}
 

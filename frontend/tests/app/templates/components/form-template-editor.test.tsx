@@ -5,6 +5,7 @@ import { FormProvider, useForm } from 'react-hook-form'
 import { beforeEach, describe, expect, vi, it } from 'vitest'
 
 import { FormTemplateEditor } from '@/app/templates/components/form-template-editor'
+import { useFeatureFlag } from '@/hooks/use-feature-flags'
 import { UserRole } from '@/lib/utils'
 import { TemplateData } from '@/types/templates'
 
@@ -12,6 +13,10 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-query')>()
   return { ...actual, useQuery: vi.fn() }
 })
+
+vi.mock('@/hooks/use-feature-flags', () => ({
+  useFeatureFlag: vi.fn(),
+}))
 
 const mockUser = (roles: UserRole[] | undefined, isLoading = false) => {
   vi.mocked(useQuery).mockReturnValue({
@@ -23,6 +28,11 @@ const mockUser = (roles: UserRole[] | undefined, isLoading = false) => {
 
 beforeEach(() => {
   mockUser([UserRole.STANDARD_USER])
+  vi.mocked(useFeatureFlag).mockReturnValue({
+    enabled: true,
+    isLoading: false,
+    isError: false,
+  })
 })
 
 const makeQuestions = (count: number) =>
@@ -65,6 +75,70 @@ const TestWrapper = ({
 }
 
 describe('FormTemplateEditor template scope', () => {
+  it('waits for the feature flag before rendering the form', () => {
+    vi.mocked(useFeatureFlag).mockReturnValue({
+      enabled: false,
+      isLoading: true,
+      isError: false,
+    })
+    render(<TestWrapper questionCount={1} />)
+
+    expect(useFeatureFlag).toHaveBeenCalledWith(
+      'organisational_templates_enabled'
+    )
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Title')).not.toBeInTheDocument()
+  })
+
+  it.each([false, true])(
+    'hides scope controls when the flag is disabled',
+    async (isError) => {
+      const user = userEvent.setup()
+      const onSubmit = vi.fn()
+      mockUser([UserRole.LOCAL_AUTHORITY_ADMIN])
+      vi.mocked(useFeatureFlag).mockReturnValue({
+        enabled: false,
+        isLoading: false,
+        isError,
+      })
+      render(
+        <TestWrapper
+          questionCount={1}
+          scope="organisational"
+          onSubmit={onSubmit}
+        />
+      )
+
+      expect(
+        screen.queryByLabelText('Template for my organisation')
+      ).not.toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Save template' }))
+      expect(onSubmit).toHaveBeenCalledTimes(1)
+      expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('scope')
+    }
+  )
+
+  it('does not submit a selected scope if the flag is switched off', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    mockUser([UserRole.LOCAL_AUTHORITY_ADMIN])
+    const { rerender } = render(
+      <TestWrapper questionCount={1} onSubmit={onSubmit} />
+    )
+    await user.click(screen.getByLabelText('Template for my organisation'))
+
+    vi.mocked(useFeatureFlag).mockReturnValue({
+      enabled: false,
+      isLoading: false,
+      isError: false,
+    })
+    rerender(<TestWrapper questionCount={1} onSubmit={onSubmit} />)
+    await user.click(screen.getByRole('button', { name: 'Save template' }))
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('scope')
+  })
+
   it('shows a loading indicator until the user role is known', () => {
     mockUser(undefined, true)
 

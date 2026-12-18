@@ -71,6 +71,10 @@ vi.mock('@/lib/analytics', () => ({
   recordAnalyticsEvent: vi.fn(),
 }))
 
+vi.mock('@/hooks/use-feature-flags', () => ({
+  useFeatureFlag: () => ({ enabled: false, isLoading: false, isError: false }),
+}))
+
 const TestApp = () => {
   const [path, setPath] = useState(currentPath)
   const pathname = path.split('?')[0]
