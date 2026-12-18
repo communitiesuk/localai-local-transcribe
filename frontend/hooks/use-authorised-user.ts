@@ -1,19 +1,13 @@
-import { UserRole, hasAnyRole } from '@/lib/utils'
-import { getUserUsersMeGetOptions } from '@/lib/client/@tanstack/react-query.gen'
-import { useQuery } from '@tanstack/react-query'
+import { useUserRoles } from '@/hooks/use-user-roles'
+import { UserRole } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 
 export function useAuthorisedUser(allowedRoles: UserRole[]) {
   const router = useRouter()
 
-  const {
-    data: currentUser,
-    isLoading,
-    isError,
-  } = useQuery(getUserUsersMeGetOptions())
-
-  const isAllowed = hasAnyRole(currentUser?.roles, allowedRoles)
+  const { currentUser, isAllowed, isLoading, isError } =
+    useUserRoles(allowedRoles)
 
   useEffect(() => {
     if (currentUser && !isAllowed) {
