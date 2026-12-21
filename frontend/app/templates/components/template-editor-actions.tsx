@@ -62,23 +62,11 @@ export function TemplateEditorActions({ templateId }: { templateId: string }) {
     <div>
       <hr className="govuk-section-break govuk-section-break--visible govuk-!-margin-bottom-6" />
       <GovukButtonGroup>
-        <GovukButton type="submit" className="govuk-!-margin-bottom-0">
-          Save template
-        </GovukButton>
-        <GovukButton
-          type="button"
-          variant="secondary"
-          className="govuk-!-margin-bottom-0"
-          onClick={goToDuplicate}
-        >
+        <GovukButton type="submit">Save template</GovukButton>
+        <GovukButton type="button" variant="secondary" onClick={goToDuplicate}>
           Duplicate template
         </GovukButton>
-        <GovukButton
-          type="button"
-          variant="warning"
-          className="govuk-!-margin-bottom-0"
-          onClick={goToDelete}
-        >
+        <GovukButton type="button" variant="warning" onClick={goToDelete}>
           Delete template
         </GovukButton>
         <GovukButton variant="link" onClick={() => goToCancel()}>
