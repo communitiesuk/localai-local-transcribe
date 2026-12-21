@@ -76,12 +76,7 @@ export function ReviewGuardModal({
       </GovukFormGroup>
 
       <GovukModalDialogueActions>
-        <GovukButton
-          type="button"
-          onClick={handleConfirm}
-          disabled={!reviewed}
-          className="govuk-!-margin-bottom-0"
-        >
+        <GovukButton type="button" onClick={handleConfirm} disabled={!reviewed}>
           Confirm
         </GovukButton>
 

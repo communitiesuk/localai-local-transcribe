@@ -58,7 +58,6 @@ export const SpeakerEditor = ({
       <GovukButton
         type="button"
         variant="secondary"
-        className="govuk-!-margin-bottom-0"
         onClick={() => setOpen(true)}
         disabled={disabled}
       >
