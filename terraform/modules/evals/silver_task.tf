@@ -116,12 +116,15 @@ resource "aws_iam_role" "silver_task" {
 
 data "aws_iam_policy_document" "silver_task" {
   statement {
-    sid = "ReadAndWriteAssets"
-    actions = [
-      "s3:GetObject",
-      "s3:PutObject",
-    ]
+    sid       = "ReadAssets"
+    actions   = ["s3:GetObject"]
     resources = ["${local.assets_bucket_arn}/*"]
+  }
+
+  statement {
+    sid       = "WriteDraftTranscript"
+    actions   = ["s3:PutObject"]
+    resources = ["${local.assets_bucket_arn}/*/draft/*"]
   }
 
   # Lets the task check whether a recording already has a draft folder before it starts.
