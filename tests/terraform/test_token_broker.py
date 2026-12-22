@@ -37,10 +37,10 @@ def token_broker(monkeypatch):
     ssm = MagicMock()
     ssm.get_parameters.return_value = {
         "Parameters": [
-            {"Name": parameter_names["AZURE_APIM_TENANT_ID_PARAMETER"], "Value": "tenant"},
-            {"Name": parameter_names["AZURE_APIM_CLIENT_ID_PARAMETER"], "Value": "client-id"},
-            {"Name": parameter_names["AZURE_APIM_CLIENT_SECRET_PARAMETER"], "Value": "client-secret"},
-            {"Name": parameter_names["AZURE_APIM_SCOPE_PARAMETER"], "Value": "api://gateway/.default"},
+            {"Name": "/apim/tenant-id", "Value": "tenant"},
+            {"Name": "/apim/client-id", "Value": "client-id"},
+            {"Name": "/apim/client-secret", "Value": "client-secret"},
+            {"Name": "/apim/scope", "Value": "api://gateway/.default"},
         ]
     }
     monkeypatch.setattr(module.boto3, "client", MagicMock(return_value=ssm))
