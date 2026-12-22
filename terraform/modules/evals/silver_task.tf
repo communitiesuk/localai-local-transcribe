@@ -127,8 +127,8 @@ data "aws_iam_policy_document" "silver_task" {
   # Lets the task check whether a recording already has a draft folder before it starts.
   # Without this permission S3 answers "access denied" for a missing key as well as for a
   # forbidden one, so the check could not tell the two apart. No recording folder or file
-  # name can be listed. The model prefixes are also listed so the task can download pinned
-  # model snapshots.
+  # name can be listed. The model and dataset prefixes are also listed so the task can
+  # download pinned snapshots.
   statement {
     sid       = "ListAllowedAssets"
     actions   = ["s3:ListBucket"]
@@ -140,6 +140,8 @@ data "aws_iam_policy_document" "silver_task" {
         "*/draft/",
         "models",
         "models/*",
+        "datasets",
+        "datasets/*",
       ]
     }
   }
