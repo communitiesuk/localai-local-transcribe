@@ -4,13 +4,13 @@ data "aws_iam_policy_document" "assets_uploader_assume" {
 
     principals {
       type        = "AWS"
-      identifiers = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"]
+      identifiers = [var.assets_uploader_principal_arn]
     }
   }
 }
 
 # A developer assumes this role for the one-off upload of pinned model weights and public
-# datasets. The developer's own IAM or Identity Center policy must allow sts:AssumeRole.
+# datasets. Their Identity Center policy must also allow sts:AssumeRole.
 resource "aws_iam_role" "assets_uploader" {
   name               = "${var.environment_name}-evals-assets-uploader"
   description        = "Upload pinned models and public datasets to the evals assets bucket"

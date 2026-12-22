@@ -63,3 +63,8 @@ variable "secrets_kms_key_arn" {
   type        = string
   description = "ARN of the KMS key encrypting the Azure APIM SSM parameters"
 }
+
+variable "assets_uploader_principal_arn" {
+  type        = string
+  description = "ARN of the Identity Center role allowed to assume the evals assets uploader role"
+}

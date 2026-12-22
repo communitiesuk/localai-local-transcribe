@@ -47,6 +47,11 @@ provider "aws" {
   region = "us-east-1"
 }
 
+data "aws_iam_roles" "developer" {
+  name_regex  = "^AWSReservedSSO_developer_role_.*$"
+  path_prefix = "/aws-reserved/sso.amazonaws.com/eu-west-2/"
+}
+
 module "account_baseline" {
   source = "../modules/account_baseline"
 
@@ -84,6 +89,7 @@ module "evals" {
   azure_apim_client_secret_parameter_arn = module.secrets.azure_apim_client_secret_arn
   azure_apim_scope_parameter_arn         = module.secrets.azure_apim_scope_arn
   secrets_kms_key_arn                    = module.secrets.secrets_kms_key_arn
+  assets_uploader_principal_arn          = one(data.aws_iam_roles.developer.arns)
 }
 
 module "frontdoor" {
