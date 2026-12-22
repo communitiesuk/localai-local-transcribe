@@ -126,16 +126,21 @@ data "aws_iam_policy_document" "silver_task" {
 
   # Lets the task check whether a recording already has a draft folder before it starts.
   # Without this permission S3 answers "access denied" for a missing key as well as for a
-  # forbidden one, so the check could not tell the two apart. Only listing inside a draft
-  # folder is allowed, and no recording folder or file name can be listed.
+  # forbidden one, so the check could not tell the two apart. No recording folder or file
+  # name can be listed. The model prefixes are also listed so the task can download pinned
+  # model snapshots.
   statement {
-    sid       = "CheckForExistingDraft"
+    sid       = "ListAllowedAssets"
     actions   = ["s3:ListBucket"]
     resources = [local.assets_bucket_arn]
     condition {
       test     = "StringLike"
       variable = "s3:prefix"
-      values   = ["*/draft/"]
+      values = [
+        "*/draft/",
+        "models",
+        "models/*",
+      ]
     }
   }
 
@@ -210,6 +215,7 @@ resource "aws_ecs_task_definition" "silver" {
       # ready" message. The Lambda only passes the key of the recording.
       environment = [
         { name = "ASSETS_BUCKET", value = module.evals_bucket["assets"].bucket },
+        { name = "EVALS_ASSETS_BUCKET", value = module.evals_bucket["assets"].bucket },
         { name = "ALERT_TOPIC_ARN", value = aws_sns_topic.silver_alerts.arn },
         { name = "AWS_REGION", value = data.aws_region.current.region },
         { name = "APIM_TOKEN_BROKER_FUNCTION_NAME", value = aws_lambda_function.token_broker.function_name },

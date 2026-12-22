@@ -57,3 +57,8 @@ output "app_config_kms_key_arn" {
   value       = module.app_config.kms_key_arn
   description = "The ARN of the KMS key used to encrypt AppConfig hosted configuration data"
 }
+
+output "evals_assets_uploader_role_arn" {
+  value       = module.evals.assets_uploader_role_arn
+  description = "The ARN of the role used to upload pinned models and public datasets to the evals assets bucket"
+}
