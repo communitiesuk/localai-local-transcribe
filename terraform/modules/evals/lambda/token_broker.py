@@ -41,17 +41,26 @@ def _required_environment(name: str) -> str:
     return value
 
 
+def _parameter_name(reference: str) -> str:
+    if reference.startswith("arn:") and ":parameter" in reference:
+        return reference.split(":parameter", maxsplit=1)[1]
+    return reference
+
+
 def _load_credentials() -> dict[str, str]:
-    parameter_names = {
+    parameter_references = {
         "tenant_id": _required_environment("AZURE_APIM_TENANT_ID_PARAMETER"),
         "client_id": _required_environment("AZURE_APIM_CLIENT_ID_PARAMETER"),
         "client_secret": _required_environment("AZURE_APIM_CLIENT_SECRET_PARAMETER"),
         "scope": _required_environment("AZURE_APIM_SCOPE_PARAMETER"),
     }
     response = boto3.client("ssm").get_parameters(
-        Names=list(parameter_names.values()),
+        Names=list(parameter_references.values()),
         WithDecryption=True,
     )
+    parameter_names = {
+        credential_name: _parameter_name(reference) for credential_name, reference in parameter_references.items()
+    }
     parameters = response.get("Parameters")
     values_by_name: dict[str, str] = {}
     if isinstance(parameters, list):
