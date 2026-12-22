@@ -122,9 +122,12 @@ data "aws_iam_policy_document" "silver_task" {
   }
 
   statement {
-    sid       = "WriteDraftTranscript"
-    actions   = ["s3:PutObject"]
-    resources = ["${local.assets_bucket_arn}/*/draft/*"]
+    sid = "ManageBatchTranscriptionAudio"
+    actions = [
+      "s3:DeleteObject",
+      "s3:PutObject",
+    ]
+    resources = ["${local.assets_bucket_arn}/silver-transcripts/*"]
   }
 
   # Lets the task check whether a recording already has a draft folder before it starts.
@@ -220,6 +223,7 @@ resource "aws_ecs_task_definition" "silver" {
       # ready" message. The Lambda only passes the key of the recording.
       environment = [
         { name = "ASSETS_BUCKET", value = module.evals_bucket["assets"].bucket },
+        { name = "DATA_S3_BUCKET", value = module.evals_bucket["assets"].bucket },
         { name = "EVALS_ASSETS_BUCKET", value = module.evals_bucket["assets"].bucket },
         { name = "ALERT_TOPIC_ARN", value = aws_sns_topic.silver_alerts.arn },
         { name = "AWS_REGION", value = data.aws_region.current.region },
