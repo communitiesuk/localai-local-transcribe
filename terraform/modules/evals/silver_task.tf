@@ -130,6 +130,12 @@ data "aws_iam_policy_document" "silver_task" {
     resources = ["${local.assets_bucket_arn}/silver-transcripts/*"]
   }
 
+  statement {
+    sid       = "WriteRecordingDrafts"
+    actions   = ["s3:PutObject"]
+    resources = ["${local.assets_bucket_arn}/*/draft/*"]
+  }
+
   # Lets the task check whether a recording already has a draft folder before it starts.
   # Without this permission S3 answers "access denied" for a missing key as well as for a
   # forbidden one, so the check could not tell the two apart. No recording folder or file
