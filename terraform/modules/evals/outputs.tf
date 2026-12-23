@@ -18,3 +18,8 @@ output "evals_buckets" {
   }
   description = "Name and arn of each evals data bucket, keyed by quarantine, assets, outputs and results"
 }
+
+output "assets_uploader_role_arn" {
+  value       = aws_iam_role.assets_uploader.arn
+  description = "Arn of the role used to upload pinned models and public datasets to the evals assets bucket"
+}
