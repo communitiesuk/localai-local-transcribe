@@ -241,10 +241,30 @@ audio::-webkit-media-controls-enclosure {
   @include index.govuk-focused-text;
 }
 
+// The template editor toolbar is built from shadcn buttons, which carry their own
+// focus ring rather than the GDS one.
+.template-editor-toolbar button:focus-visible {
+  outline: index.$govuk-focus-width solid transparent;
+  color: index.$govuk-focus-text-colour;
+  background-color: index.$govuk-focus-colour;
+  box-shadow: 0 2px 0 index.$govuk-focus-text-colour;
+}
+
 @media (min-width: 641px) {
   .govuk-tabs__list {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
+  }
+}
+
+.govuk-tabs__panel--hidden {
+  display: none;
+}
+
+@media #{index.govuk-until-breakpoint(tablet)} {
+  .govuk-tabs__list-item--selected .govuk-tabs__tab {
+    font-weight: index.$govuk-font-weight-bold;
+    text-decoration: none;
   }
 }

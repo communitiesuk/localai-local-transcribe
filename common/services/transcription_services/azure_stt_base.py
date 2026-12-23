@@ -55,6 +55,8 @@ def stt_is_available() -> bool:
         )
     if settings.AZURE_APIM_AUTH_METHOD == "static_token":
         return bool(settings.AZURE_APIM_ACCESS_TOKEN)
+    if settings.AZURE_APIM_AUTH_METHOD == "client_secret_lambda":
+        return bool(settings.AWS_REGION and settings.ENVIRONMENT != "local")
     return False
 
 

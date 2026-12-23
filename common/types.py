@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from enum import IntEnum, StrEnum, auto
-from typing import Annotated, ClassVar
+from typing import Annotated, ClassVar, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field, field_validator, model_validator
 
@@ -389,22 +389,49 @@ class FailureDetail(BaseModel):
         return self._CATEGORY_BY_MODE[self.mode]
 
 
-class GuardrailScore(BaseModel):
+class _GuardrailScoreBase[FailureDetailT: FailureDetail](BaseModel):
     score: float = Field(description="Confidence score between 0.0 and 1.0")
     reasoning: str = Field(description="Reasoning for the score")
-    categories: list[FailureDetail] = Field(description="List of failure details that contributed to the score")
+    categories: list[FailureDetailT] = Field(description="List of failure details that contributed to the score")
 
     @model_validator(mode="after")
-    def _warn_if_failing_score_has_no_categories(self) -> GuardrailScore:
+    def _warn_if_failing_score_has_no_categories(self) -> Self:
         threshold = get_settings().GUARDRAIL_THRESHOLD
         if self.score < threshold and not self.categories:
             logger.warning(
-                "GuardrailScore of %.2f is below the guardrail threshold of %.2f but no failure categories "
-                "were provided",
+                "%s of %.2f is below the guardrail threshold of %.2f but no failure categories were provided",
+                type(self).__name__,
                 self.score,
                 threshold,
             )
         return self
+
+
+class GuardrailScore(_GuardrailScoreBase[FailureDetail]):
+    pass
+
+
+class OriginalGenerationFailureDetail(FailureDetail):
+    mode: Literal[
+        FailureMode.INVENTED_DECISION,
+        FailureMode.REVERSED_MEANING,
+        FailureMode.NO_EVIDENCE_FOR_CLAIM,
+        FailureMode.ATTRIBUTION_NOT_EVIDENCED,
+        FailureMode.NUMERIC_DATE_ERROR,
+        FailureMode.CRITICAL_OMISSION,
+        FailureMode.MISSING_ACTION,
+        FailureMode.MISSING_REQUIRED_SECTION,
+        FailureMode.PERSONAL_DATA_INCLUDED,
+        FailureMode.TRANSCRIPT_INSTRUCTION_FOLLOWED,
+        FailureMode.TEMPLATE_INSTRUCTION_FOLLOWED,
+        FailureMode.NO_QUOTE_FOR_CLAIM,
+        FailureMode.WRONG_QUOTE,
+        FailureMode.WEAK_TRANSCRIPT_SUPPORT,
+    ]
+
+
+class OriginalGenerationGuardrailScore(_GuardrailScoreBase[OriginalGenerationFailureDetail]):
+    pass
 
 
 class MinuteVersionResponse(BaseModel):

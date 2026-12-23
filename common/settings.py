@@ -59,6 +59,11 @@ class Settings(BaseSettings):
         description="AppConfig configuration profile ID", default=None
     )
 
+    FEATURE_FLAG_PROVIDER_NAME: str = Field(
+        description="Feature flag provider type. Currently supported are: app_config",
+        default="app_config",
+    )
+
     ENVIRONMENT: str = "local"
     SENTRY_DSN: str | None = Field(description="Sentry DSN if using Sentry for telemetry", default=None)
 
@@ -85,8 +90,8 @@ class Settings(BaseSettings):
     AZURE_APIM_URL: str | None = Field(description="Base URL for Minute's Azure APIM LLM.", default=None)
     AZURE_APIM_API_VERSION: str | None = Field(description="Azure APIM API version, <yyyy-mm-dd>", default=None)
     AZURE_APIM_SUBSCRIPTION_KEY: str | None = Field(description="Subscription key for Azure APIM", default=None)
-    AZURE_APIM_AUTH_METHOD: Literal["client_secret", "static_token"] | None = Field(
-        description="APIM auth method: 'client_secret' or 'static_token'", default=None
+    AZURE_APIM_AUTH_METHOD: Literal["client_secret", "client_secret_lambda", "static_token"] | None = Field(
+        description="APIM auth method: 'client_secret', 'client_secret_lambda' or 'static_token'", default=None
     )
     # if using 'client_secret' for AZURE_APIM_AUTH_METHOD
     AZURE_APIM_TENANT_ID: str | None = Field(description="Azure tenant ID for APIM client secret auth", default=None)

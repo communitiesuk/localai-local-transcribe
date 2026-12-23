@@ -1,3 +1,9 @@
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Unauthorised',
+}
+
 export default function Unauthorised() {
   return (
     <div className="govuk-grid-row">

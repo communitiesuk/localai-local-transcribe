@@ -44,10 +44,3 @@ export const ACCEPTED_UPLOAD_FORMATS: Record<string, string[]> = {
   'video/webm': ['.webm'],
   'video/x-ms-wmv': ['.wmv'],
 }
-
-/**
- * Feature flag for the local (IndexedDB) offline-recording persistence
- * feature.
- * See AIILG-1050.
- */
-export const OFFLINE_RECORDINGS_ENABLED = false

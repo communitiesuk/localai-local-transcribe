@@ -1,7 +1,7 @@
 'use client'
 
 import { ContentSource, MinuteVersionResponse } from '@/lib/client'
-import { Dispatch, SetStateAction } from 'react'
+import { Dispatch, SetStateAction, useId } from 'react'
 import { GovukLabel, GovukSelect } from '@/components/govuk'
 
 const formatVersionDate = (date: string): string => {
@@ -31,13 +31,15 @@ export const MinuteVersionSelect = ({
   setVersion: Dispatch<SetStateAction<string | undefined>>
   disabled?: boolean
 }) => {
+  const versionSelectId = useId()
+
   return (
     <div>
-      <GovukLabel className="govuk-!-margin-bottom-2" htmlFor="version-select">
+      <GovukLabel className="govuk-!-margin-bottom-2" htmlFor={versionSelectId}>
         Version history
       </GovukLabel>
       <GovukSelect
-        id="version-select"
+        id={versionSelectId}
         name="version-select"
         value={version}
         onChange={(e) => setVersion(e.target.value)}
