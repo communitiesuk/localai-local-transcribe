@@ -564,7 +564,13 @@ class DuplicateTemplateResponse(BaseModel):
     name: str
 
 
+class TemplateScope(StrEnum):
+    INDIVIDUAL = auto()
+    ORGANISATIONAL = auto()
+
+
 class CreateUserTemplateRequest(BaseModel):
+    scope: TemplateScope | None = TemplateScope.INDIVIDUAL
     name: str
     content: str
     heading: str = ""

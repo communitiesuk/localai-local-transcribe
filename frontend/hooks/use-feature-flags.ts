@@ -18,13 +18,18 @@ export type UseFeatureFlagsResult = {
   isError: boolean
 }
 
+export enum FeatureFlag {
+  OFFLINE_RECORDINGS = 'offline_recordings_enabled',
+  ORGANISATIONAL_TEMPLATES = 'organisational_templates_enabled',
+}
+
 /**
  * Whether `flagName` is enabled.
  *
  * Fails closed: if the request errors (e.g. provider not configured, appconfig-agent
  * unreachable), `enabled` is `false` rather than surfacing the error to the caller.
  */
-export const useFeatureFlag = (flagName: string): UseFeatureFlagResult => {
+export const useFeatureFlag = (flagName: FeatureFlag): UseFeatureFlagResult => {
   const query = useQuery(
     getFeatureFlagFeatureFlagsFlagNameGetOptions({
       path: { flag_name: flagName },

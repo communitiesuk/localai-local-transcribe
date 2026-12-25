@@ -2,7 +2,11 @@ import { renderHook } from '@testing-library/react'
 import { useQuery } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 
-import { useFeatureFlag, useFeatureFlags } from '@/hooks/use-feature-flags'
+import {
+  FeatureFlag,
+  useFeatureFlag,
+  useFeatureFlags,
+} from '@/hooks/use-feature-flags'
 
 vi.mock('@/lib/client/@tanstack/react-query.gen', () => ({
   getFeatureFlagFeatureFlagsFlagNameGetOptions: (options: unknown) => ({
@@ -25,7 +29,9 @@ describe('useFeatureFlag', () => {
       isError: false,
     } as never)
 
-    const { result } = renderHook(() => useFeatureFlag('test-flag'))
+    const { result } = renderHook(() =>
+      useFeatureFlag(FeatureFlag.ORGANISATIONAL_TEMPLATES)
+    )
 
     expect(result.current).toEqual({
       enabled: true,
@@ -41,7 +47,9 @@ describe('useFeatureFlag', () => {
       isError: true,
     } as never)
 
-    const { result } = renderHook(() => useFeatureFlag('test-flag'))
+    const { result } = renderHook(() =>
+      useFeatureFlag(FeatureFlag.ORGANISATIONAL_TEMPLATES)
+    )
 
     expect(result.current.enabled).toBe(false)
     expect(result.current.isError).toBe(true)
@@ -54,7 +62,9 @@ describe('useFeatureFlag', () => {
       isError: false,
     } as never)
 
-    const { result } = renderHook(() => useFeatureFlag('test-flag'))
+    const { result } = renderHook(() =>
+      useFeatureFlag(FeatureFlag.ORGANISATIONAL_TEMPLATES)
+    )
 
     expect(result.current.enabled).toBe(false)
     expect(result.current.isLoading).toBe(true)

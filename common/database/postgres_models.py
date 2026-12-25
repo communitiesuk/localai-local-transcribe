@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import (
     TIMESTAMP,
     Boolean,
+    CheckConstraint,
     Column,
     Enum,
     ForeignKey,
@@ -281,6 +282,12 @@ class TemplateQuestion(BaseTableMixin, table=True):
 
 
 class UserTemplate(BaseTableMixin, table=True):
+    """A template owned by one user or organisation.
+
+    For organisational templates, created_by identifies the author. Individual
+    templates use user_id to identify their creator and leave created_by empty.
+    """
+
     __tablename__ = "user_template"
     __table_args__ = (
         Index(
@@ -289,8 +296,10 @@ class UserTemplate(BaseTableMixin, table=True):
             literal_column(f"lower(btrim(name::text, {TEMPLATE_NAME_TRIM_CHARS_SQL}))"),
             unique=True,
         ),
+        CheckConstraint("num_nonnulls(user_id, organisation_id) = 1", name="ck_user_template_exactly_one_owner"),
     )
     created_datetime: datetime = Field(sa_column=created_datetime_column(), default=None)
+    created_by: UUID | None = Field(default=None, foreign_key="user.id")
     updated_datetime: datetime = Field(sa_column=updated_datetime_column(), default=None)
 
     name: str
@@ -305,6 +314,7 @@ class UserTemplate(BaseTableMixin, table=True):
     )
 
     user_id: UUID | None = Field(default=None, foreign_key="user.id")
+    organisation_id: UUID | None = Field(default=None, foreign_key="organisation.id")
 
     minutes: list[Minute] = Relationship(back_populates="user_template")
 
