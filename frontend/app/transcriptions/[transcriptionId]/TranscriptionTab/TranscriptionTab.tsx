@@ -481,7 +481,6 @@ export function TranscriptionTab({
             <GovukButton
               type="button"
               variant="secondary"
-              className="govuk-!-margin-bottom-0"
               onClick={enterLineEditMode}
               disabled={isLineEditMode}
               aria-pressed={isLineEditMode}
