@@ -63,3 +63,20 @@ variable "secrets_kms_key_arn" {
   type        = string
   description = "ARN of the KMS key encrypting the Azure APIM SSM parameters"
 }
+
+variable "evals_image_tags" {
+  type = object({
+    transcription = string
+    summarisation = string
+  })
+  description = "Immutable image tags for the two evals images. Bias runs the summarisation image."
+  default = {
+    transcription = "not-built"
+    summarisation = "not-built"
+  }
+}
+
+variable "evals_azure_apim_url" {
+  type        = string
+  description = "Base URL for the AI Gateway used by the evals tasks"
+}

@@ -20,6 +20,7 @@ terraform {
 locals {
   environment_name = "development"
   aws_region       = "eu-west-2"
+  azure_apim_url   = "https://api.azc.test.communities.gov.uk/localtranscribe/"
   multi_az         = false
 
   frontend_port               = 3000
@@ -75,6 +76,8 @@ module "evals" {
   private_route_table_id = module.networking.private_route_table_id
   ecs_cluster_name       = module.ecs.ecs_cluster_name
   alarm_email_addresses  = var.alarm_email_addresses
+  evals_azure_apim_url   = local.azure_apim_url
+
   # No silver container image has been built yet. The silver image ticket builds it. Until then
   # a started task fails when ECS cannot pull this tag.
   silver_image_tag = "not-built"
@@ -255,7 +258,7 @@ module "ecs" {
   lb_listener_exists          = var.ssl_certs_created
 
   azure_apim_tenant_id_arn        = module.secrets.azure_apim_tenant_id_arn
-  azure_apim_url                  = "https://api.azc.test.communities.gov.uk/localtranscribe/"
+  azure_apim_url                  = local.azure_apim_url
   azure_apim_client_id_arn        = module.secrets.azure_apim_client_id_arn
   azure_apim_client_secret_arn    = module.secrets.azure_apim_client_secret_arn
   azure_apim_scope_arn            = module.secrets.azure_apim_scope_arn
