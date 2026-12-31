@@ -2,7 +2,7 @@
 
 import { listLabelledTranscriptionsTranscriptionsLabelledGetOptions } from '@/lib/client/@tanstack/react-query.gen'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { GovukHeading, GovukHint } from '@/components/govuk'
@@ -80,12 +80,26 @@ export const PaginatedLabelledTranscriptions = ({ focusHeading }: Props) => {
     placeholderData: keepPreviousData,
   })
 
+  // focus heading after search, reset, or pagination
   const searchParamsJSON = JSON.stringify({
     page: currentPage,
     search: searchQuery,
   })
   const previousSearchParamsJSON = useRef(searchParamsJSON)
   const focusPending = useRef(false)
+
+  // announce results after search or reset
+  const currentSearchJSON = JSON.stringify(searchQuery)
+  const previousSearchJSON = useRef(currentSearchJSON)
+  const announcementPending = useRef(false)
+  const [announcement, setAnnouncement] = useState({
+    search: '',
+    message: '',
+  })
+
+  const transcriptions = paginatedResponse?.items || []
+  const totalPages = paginatedResponse?.total_pages || 1
+  const totalCount = paginatedResponse?.total_count || 0
 
   useEffect(() => {
     if (previousSearchParamsJSON.current !== searchParamsJSON) {
@@ -99,14 +113,39 @@ export const PaginatedLabelledTranscriptions = ({ focusHeading }: Props) => {
     }
   }, [focusHeading, isFetching, isPlaceholderData, searchParamsJSON])
 
+  useEffect(() => {
+    if (previousSearchJSON.current !== currentSearchJSON) {
+      previousSearchJSON.current = currentSearchJSON
+      announcementPending.current = true
+    }
+
+    if (
+      !announcementPending.current ||
+      isFetching ||
+      isPlaceholderData ||
+      error
+    ) {
+      return
+    }
+
+    announcementPending.current = false
+
+    setAnnouncement({
+      search: currentSearchJSON,
+      message:
+        totalCount === 0
+          ? 'No recordings to display'
+          : `${totalCount} ${
+              totalCount === 1 ? 'recording' : 'recordings'
+            } found`,
+    })
+  }, [currentSearchJSON, error, isFetching, isPlaceholderData, totalCount])
+
   if (paginatedResponse && paginatedResponse.total_pages < currentPage) {
     const params = new URLSearchParams(searchParams)
     params.set('page', String(paginatedResponse.total_pages))
     router.replace(hrefWithParams(pathname, params))
   }
-  const transcriptions = paginatedResponse?.items || []
-  const totalPages = paginatedResponse?.total_pages || 1
-  const totalCount = paginatedResponse?.total_count || 0
 
   const formatRecordedDate = (date: string | null | undefined) =>
     date ? (
@@ -131,6 +170,9 @@ export const PaginatedLabelledTranscriptions = ({ focusHeading }: Props) => {
 
   return (
     <div>
+      <div role="status" className="govuk-visually-hidden">
+        <span key={announcement.search}>{announcement.message}</span>
+      </div>
       <GovukHeading as="h2" size="m">
         Labelled recordings
       </GovukHeading>

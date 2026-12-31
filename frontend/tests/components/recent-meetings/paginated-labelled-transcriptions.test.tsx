@@ -36,16 +36,40 @@ const transcription = {
   status: 'completed',
 }
 
-beforeEach(() => {
-  vi.clearAllMocks()
-  useSearchParams.mockReturnValue(new URLSearchParams())
+type QueryMockOptions = {
+  items?: (typeof transcription)[]
+  totalCount?: number
+  isFetching?: boolean
+  isPlaceholderData?: boolean
+}
+
+const mockQueryResult = ({
+  items = [transcription],
+  totalCount = 1,
+  isFetching = false,
+  isPlaceholderData = false,
+}: QueryMockOptions = {}) => {
   vi.mocked(useQuery).mockReturnValue({
-    data: { items: [transcription], total_pages: 1, total_count: 1 },
+    data: {
+      items,
+      total_pages: 1,
+      total_count: totalCount,
+    },
     isLoading: false,
-    isFetching: false,
-    isPlaceholderData: false,
+    isFetching,
+    isPlaceholderData,
     error: null,
   } as unknown as ReturnType<typeof useQuery>)
+}
+
+const setSearchParams = (params = '') => {
+  useSearchParams.mockReturnValue(new URLSearchParams(params))
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  setSearchParams()
+  mockQueryResult()
 })
 
 const renderComponent = () =>
@@ -97,4 +121,25 @@ describe('<PaginatedLabelledTranscriptions />', () => {
 
     expect(focusHeading).toHaveBeenCalledOnce()
   })
+
+  it.each([
+    ['search', '', 'subject=test', 2, '2 recordings found'],
+    ['reset', 'subject=test', '', 0, 'No recordings to display'],
+  ])(
+    'announces results after %s',
+    (_, initialParams, updatedParams, totalCount, expectedMessage) => {
+      setSearchParams(initialParams)
+      const { rerender } = renderComponent()
+
+      setSearchParams(updatedParams)
+      mockQueryResult({
+        items: totalCount === 0 ? [] : [transcription],
+        totalCount,
+      })
+
+      rerender(<PaginatedLabelledTranscriptions focusHeading={focusHeading} />)
+
+      expect(screen.getByRole('status')).toHaveTextContent(expectedMessage)
+    }
+  )
 })
