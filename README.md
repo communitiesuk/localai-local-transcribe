@@ -120,6 +120,25 @@ The worker reads from the queue and executes transcription/file conversion/llm c
 
 ## Deployment
 
+### Turn off production
+
+With repository write access, open [Actions → Enable Maintenance Mode and Apply - Production](https://github.com/communitiesuk/localai-local-transcribe/actions/workflows/enable-maintenance-mode.yml).
+Choose **Run workflow**, select **production**, type `DANGER`, give a non-sensitive reason and run it.
+No local tools or AWS login are needed. Check [the site](https://local-transcribe.communities.gov.uk) from the UK
+and confirm the production Slack channel received the message. If only Slack failed, share the run summary manually.
+
+**Keep the site offline:** pause production deploys, including any already queued. Have a repository admin set
+**Settings → Secrets and variables → Actions → Variables → `PROD_MAINTENANCE_MODE_ON`** to `true`
+before starting another deployment. The emergency workflow changes CloudFront, not this variable.
+An unset variable defaults to `false`. To reopen, set it to `false` and run **deploy** from the
+**production** branch with **production** selected.
+
+**One-time setup:** release the workflow and deployment changes to both `development` (default branch)
+and `production`. Verify the existing Actions secrets `PROD_AWS_ACCOUNT_ID`, `PROD_ALARM_EMAIL_ADDRESSES`
+and `SLACK_WEBHOOK_PROD` are available and the webhook posts to the intended incident channel.
+Create the repository variable `PROD_MAINTENANCE_MODE_ON` with value `false` while the site is live.
+The workflow reuses the production branch's AWS OIDC role; no new credentials or GitHub environment are needed.
+
 #### Requirements
 
 1. [Install the AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html).

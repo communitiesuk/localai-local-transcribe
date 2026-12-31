@@ -1,0 +1,143 @@
+name: Enable Maintenance Mode and Apply - Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Select the production branch above and type DANGER to take the site offline
+        type: string
+        required: true
+      reason:
+        description: Reason for taking production offline (public, no sensitive details)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate-inputs:
+    name: Validate production branch and operator confirmation
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Fail if not run from the production branch
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [[ "$REF" != refs/heads/production ]]; then
+            echo "::error::This workflow must be run from the production branch (was run from $REF)."
+            exit 1
+          fi
+
+      - name: Fail if not confirmed
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if [[ "$CONFIRM" != DANGER ]]; then
+            echo "::error::Confirmation must be DANGER."
+            exit 1
+          fi
+
+      - name: Fail if the reason is blank or too long for Slack
+        env:
+          REASON: ${{ inputs.reason }}
+        run: |
+          if [[ ! "$REASON" =~ [^[:space:]] || ${#REASON} -gt 1000 ]]; then
+            echo "::error::Give a non-blank reason of at most 1000 characters."
+            exit 1
+          fi
+
+  record-change-summary:
+    name: Record change summary
+    needs:
+      - validate-inputs
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Record change summary
+        env:
+          # Pass untrusted user input through environment variables (rather than interpolating directly
+          # into `run`) to prevent shell injection attacks.
+          # See https://docs.github.com/en/actions/reference/security/secure-use#use-an-intermediate-environment-variable
+          CHANGE_REASON: ${{ inputs.reason }}
+          TRIGGERED_BY: ${{ github.actor }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          {
+            echo "## Maintenance mode change requested"
+            echo ""
+            echo "- Environment: production"
+            echo "- Branch: production ($COMMIT_SHA)"
+            echo "- Maintenance mode: true"
+            echo "- Reason: $CHANGE_REASON"
+            echo "- Triggered by: $TRIGGERED_BY"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  apply:
+    name: Apply production with maintenance mode on
+    needs:
+      - record-change-summary
+    runs-on: ubuntu-26.04
+    concurrency: tfstate-production
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: terraform/production
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check no workflow publishes a saved plan
+        working-directory: ${{ github.workspace }}
+        run: python3 scripts/check_terraform_plan_not_published.py
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.PROD_AWS_ACCOUNT_ID }}:role/github-actions-terraform-admin
+          aws-region: eu-west-2
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ~>1.14.0
+
+      - run: terraform init -input=false
+
+      # maintenance_mode_on only affects the CloudFront distribution, so restrict the apply to it
+      - name: Enable the production maintenance page
+        env:
+          TF_VAR_alarm_email_addresses: ${{ secrets.PROD_ALARM_EMAIL_ADDRESSES || '{}' }}
+        run: |
+          terraform apply -input=false -auto-approve \
+            -target=module.frontdoor.aws_cloudfront_distribution.main \
+            -var="maintenance_mode_on=true"
+
+  notify-manual-variable-update:
+    name: Warn to update variable manually
+    needs:
+      - apply
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Send Slack warning
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_PROD }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          message="Local Transcribe production maintenance mode enabled by $GITHUB_ACTOR."
+          follow_up="Check https://local-transcribe.communities.gov.uk displays the maintenance page. Pause production deployments and set the GitHub repository variable PROD_MAINTENANCE_MODE_ON to true before the next deploy or it may reopen the site. To reopen, set it to false and deploy production."
+          printf '%s\n\n%s\n' "$message" "$follow_up" >> "$GITHUB_STEP_SUMMARY"
+          payload=$(jq -n \
+            --arg message "$message" --arg reason "$REASON" --arg follow_up "$follow_up" \
+            --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{
+              text: $message,
+              blocks: [
+                {type: "section", text: {type: "plain_text", text: $message}},
+                {type: "section", text: {type: "plain_text", text: ("Reason: " + $reason)}},
+                {type: "section", text: {type: "mrkdwn", text: ($follow_up + "\n<" + $url + "|View workflow run>")}}
+              ]
+            }')
+          if ! curl --fail --silent --show-error --max-time 30 \
+            -H 'Content-Type: application/json' --data "$payload" "$SLACK_WEBHOOK_URL"; then
+            echo "::error::Maintenance mode was applied but Slack notification failed. Share the run summary manually."
+            exit 1
+          fi

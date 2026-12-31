@@ -21,6 +21,7 @@ on:
 
 env:
   AWS_REGION: eu-west-2
+  TF_VAR_maintenance_mode_on: ${{ inputs.environment == 'production' && vars.PROD_MAINTENANCE_MODE_ON || 'false' }}
   TERRAFORM_VERSION: ~>1.14.0
 
 jobs:
