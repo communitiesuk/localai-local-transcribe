@@ -3,11 +3,18 @@
     "offline_recordings_enabled": {
       "name": "offline_recordings_enabled",
       "description": "Offline recordings feature flag"
+    },
+    "organisational_templates_enabled": {
+      "name": "organisational_templates_enabled",
+      "description": "Allows admin users to create organisation level templates"
     }
   },
   "values": {
     "offline_recordings_enabled": {
       "enabled": false
+    },
+    "organisational_templates_enabled": {
+      "enabled": true
     }
   },
   "version": "1"
