@@ -6,6 +6,10 @@ on:
       environment:
         required: true
         type: string
+      loadtest-services-running:
+        required: false
+        type: boolean
+        default: false
     secrets:
       aws-account-id:
         required: true
@@ -125,6 +129,7 @@ jobs:
         id: plan
         env:
           TF_VAR_alarm_email_addresses: ${{ secrets.alarm-email-addresses || '{}' }}
+          TF_VAR_loadtest_services_running: ${{ inputs.loadtest-services-running }}
 
         run: terraform plan -input=false -lock=false -detailed-exitcode -var="image_tag=${{ github.sha }}"
         continue-on-error: true
@@ -165,6 +170,7 @@ jobs:
       - name: Terraform apply
         env:
           TF_VAR_alarm_email_addresses: ${{ secrets.alarm-email-addresses || '{}' }}
+          TF_VAR_loadtest_services_running: ${{ inputs.loadtest-services-running }}
         run: terraform apply -auto-approve -input=false -var="image_tag=${{ github.sha }}"
 
   deploy-feature-flags:

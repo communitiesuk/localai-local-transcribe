@@ -255,7 +255,7 @@ resource "aws_wafv2_web_acl" "main" {
     statement {
       rate_based_statement {
         aggregate_key_type = "IP"
-        limit              = 2000
+        limit              = var.waf_rate_limit
       }
     }
 

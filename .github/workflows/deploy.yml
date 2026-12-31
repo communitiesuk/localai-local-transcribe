@@ -15,6 +15,7 @@ on:
           - staging
           - production
 
+# loadtest is deployed by deploy-loadtest.yml, which owns the services-running switch.
 jobs:
   deploy-development:
     if: github.event_name == 'push'
