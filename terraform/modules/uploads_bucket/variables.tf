@@ -16,12 +16,6 @@ variable "force_destroy" {
   }
 }
 
-variable "kms_key" {
-  description = "Optional. KMS key to encrypt bucket and access logs bucket."
-  type        = string
-  default     = null
-}
-
 variable "access_s3_log_expiration_days" {
   description = "The number of days to retain s3 access logs"
   type        = number
